@@ -1,0 +1,3335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VALORIA: Blade & Arcana 3D</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background-color: #0b1120;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: #f8fafc;
+        }
+        .font-fantasy {
+            font-family: 'Cinzel', serif;
+        }
+        #game-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            display: block;
+            cursor: crosshair;
+        }
+        .ui-layer {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 10;
+            pointer-events: none;
+        }
+        .pointer-events-auto {
+            pointer-events: auto;
+        }
+        .rpg-panel {
+            background: rgba(15, 23, 42, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 2px solid rgba(251, 191, 36, 0.42);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        }
+        .rpg-card {
+            background: rgba(30, 41, 59, 0.86);
+            border: 2px solid rgba(148, 163, 184, 0.25);
+            transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+        .rpg-card:hover {
+            transform: translateY(-3px);
+            border-color: #fbbf24;
+            box-shadow: 0 10px 24px rgba(251, 191, 36, 0.25);
+        }
+        .rpg-card.equipped {
+            border-color: #38bdf8;
+            background: rgba(14, 58, 92, 0.72);
+            box-shadow: 0 0 22px rgba(56, 189, 248, 0.35);
+        }
+        .btn-rpg-play {
+            background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+            border: 3px solid #fef08a;
+            box-shadow: 0 6px 0 #78350f, 0 14px 28px rgba(217, 119, 6, 0.5);
+            color: #1c1002;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .btn-rpg-play:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.07);
+        }
+        .btn-rpg-play:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #78350f;
+        }
+        .btn-rpg-shop {
+            background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+            border: 3px solid #a7f3d0;
+            box-shadow: 0 5px 0 #064e3b, 0 10px 20px rgba(5, 150, 105, 0.35);
+            color: #ffffff;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .btn-rpg-shop:hover, .btn-rpg-shop.active {
+            transform: translateY(-2px);
+            filter: brightness(1.08);
+        }
+        .btn-rpg-locker {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            border: 3px solid #bae6fd;
+            box-shadow: 0 5px 0 #075985, 0 10px 20px rgba(2, 132, 199, 0.35);
+            color: #ffffff;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .btn-rpg-locker:hover, .btn-rpg-locker.active {
+            transform: translateY(-2px);
+            filter: brightness(1.08);
+        }
+        .btn-rpg-keys {
+            background: linear-gradient(180deg, #c084fc 0%, #7e22ce 100%);
+            border: 3px solid #e9d5ff;
+            box-shadow: 0 5px 0 #4c1d95, 0 10px 20px rgba(126, 34, 206, 0.35);
+            color: #ffffff;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .btn-rpg-keys:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.08);
+        }
+        .btn-rpg-stages {
+            background: linear-gradient(180deg, #fb7185 0%, #be123c 100%);
+            border: 3px solid #fecdd3;
+            box-shadow: 0 5px 0 #881337, 0 10px 20px rgba(190, 18, 60, 0.35);
+            color: #ffffff;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .btn-rpg-stages:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.08);
+        }
+        #floating-text-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 8;
+            overflow: hidden;
+        }
+        .combat-popup {
+            position: absolute;
+            font-family: 'Cinzel', serif;
+            font-weight: 900;
+            text-shadow: 0 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+            animation: popFloat 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            transform: translate(-50%, -50%);
+        }
+        @keyframes popFloat {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.75); }
+            25% { opacity: 1; transform: translate(-50%, -95%) scale(1.22); }
+            100% { opacity: 0; transform: translate(-50%, -185%) scale(0.95); }
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); border-radius: 99px; }
+        ::-webkit-scrollbar-thumb { background: rgba(251, 191, 36, 0.5); border-radius: 99px; }
+    </style>
+</head>
+<body>
+
+    <canvas id="game-canvas"></canvas>
+    <div id="floating-text-layer"></div>
+    <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
+
+    <!-- TOP PERSISTENT HEADER -->
+    <header class="ui-layer flex justify-between items-start p-3 md:p-5 h-auto">
+        <div class="flex items-center gap-2.5 pointer-events-auto">
+            <button id="btn-pause-menu" onclick="togglePauseMenu()" class="hidden rpg-panel px-3.5 py-2 rounded-2xl text-amber-300 hover:text-white font-fantasy font-bold text-xs md:text-sm tracking-wider flex items-center gap-1.5 transition active:scale-95">
+                <span>⏸</span> PAUSE / KEYS
+            </button>
+            <div id="hub-brand" class="rpg-panel px-4 py-2 rounded-2xl">
+                <h1 class="font-fantasy font-black text-lg md:text-2xl tracking-wider bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-200 bg-clip-text text-transparent">
+                    VALORIA
+                    <div class="text-[10px] font-bold uppercase tracking-[0.25em] text-sky-300 -mt-1">Blade & Arcana 3D</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 md:gap-3 pointer-events-auto">
+            <div class="rpg-panel px-3 py-1.5 md:px-4 md:py-2 rounded-2xl flex items-center gap-2 border-amber-400/60">
+                <span class="text-lg md:text-xl">🪙</span>
+                <div>
+                    <div class="text-[9px] uppercase font-bold text-amber-200/80 leading-none">Gold</div>
+                    <div id="ui-gold" class="font-fantasy font-bold text-base md:text-xl text-amber-300 leading-tight">400</div>
+                </div>
+            </div>
+
+            <div class="hidden sm:flex rpg-panel px-3.5 py-2 rounded-2xl items-center gap-2 border-sky-400/50">
+                <span class="text-lg">🗺️</span>
+                <div>
+                    <div class="text-[9px] uppercase font-bold text-sky-200/80 leading-none">Current Stage</div>
+                    <div id="ui-current-stage-badge" class="font-fantasy font-bold text-sm md:text-base text-sky-300 leading-tight">Bronze Lv.1</div>
+                </div>
+            </div>
+
+            <button id="btn-mute" onclick="toggleAudio()" class="rpg-panel w-10 h-10 md:w-12 md:h-12 rounded-2xl flex items-center justify-center text-lg hover:border-amber-300 transition">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         1. SANCTUARY HUB SCREEN (PLAY / STAGES / SHOP / LOCKER / KEYBINDS)
+    ====================================================================== -->
+    <main id="hub-screen" class="ui-layer flex flex-col justify-between p-4 md:p-7 pt-24 md:pt-24">
+        <div class="flex-1 flex flex-col md:flex-row items-center justify-between gap-4 overflow-hidden my-1">
+            
+            <!-- Left: Active Champion Loadout Card -->
+            <div id="hub-showcase-card" class="pointer-events-auto rpg-panel rounded-3xl p-5 max-w-sm w-full self-end md:self-center">
+                <div class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-[10px] font-bold uppercase tracking-widest">
+                    Sanctuary Champion
+                </div>
+                <h2 id="showcase-armor" class="font-fantasy text-2xl md:text-3xl font-black text-white mt-1">Royal Vanguard</h2>
+                <p id="showcase-desc" class="text-xs text-slate-300 mt-0.5">Forged citadel steel trimmed with gold filigree.</p>
+
+                <!-- Quick Stage Selector Banner -->
+                <div onclick="openStagesModal()" class="mt-3 bg-gradient-to-r from-amber-500/20 via-rose-500/20 to-purple-500/20 hover:brightness-125 cursor-pointer border border-amber-400/45 rounded-2xl p-2.5 flex items-center justify-between transition">
+                    <div>
+                        <div class="text-[9px] uppercase font-bold text-amber-300 tracking-wider">Selected Realm & Level</div>
+                        <div id="showcase-stage-label" class="font-fantasy font-bold text-sm text-white">🥉 Bronze Stage • Level 1 / 30</div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 font-fantasy font-black text-[10px]">CHANGE</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 mt-3">
+                    <div class="bg-slate-950/65 border border-white/10 rounded-xl p-2">
+                        <div class="text-[9px] uppercase font-bold text-amber-300">Weapon</div>
+                        <div id="showcase-weapon" class="font-fantasy font-bold text-xs text-white truncate">Citadel Longsword</div>
+                    </div>
+                    <div class="bg-slate-950/65 border border-white/10 rounded-xl p-2">
+                        <div class="text-[9px] uppercase font-bold text-cyan-300">Shield</div>
+                        <div id="showcase-shield" class="font-fantasy font-bold text-xs text-white truncate">Knight Kite Shield</div>
+                    </div>
+                    <div class="bg-slate-950/65 border border-white/10 rounded-xl p-2">
+                        <div class="text-[9px] uppercase font-bold text-sky-300">Arcane Spell</div>
+                        <div id="showcase-spell" class="font-fantasy font-bold text-xs text-white truncate">Arcane Bolt</div>
+                    </div>
+                    <div class="bg-slate-950/65 border border-white/10 rounded-xl p-2">
+                        <div class="text-[9px] uppercase font-bold text-purple-300">Cape / Wings</div>
+                        <div id="showcase-cape" class="font-fantasy font-bold text-xs text-white truncate">Royal Banner Cape</div>
+                    </div>
+                    <div class="bg-slate-950/65 border border-white/10 rounded-xl p-2 col-span-2">
+                        <div class="text-[9px] uppercase font-bold text-emerald-300">Summon Guardian</div>
+                        <div id="showcase-guardian" class="font-fantasy font-bold text-xs text-white truncate">Stone Sentinel</div>
+                    </div>
+                </div>
+
+                <!-- Dynamic Controls Summary -->
+                <div id="hub-controls-hint" class="mt-3 bg-sky-950/60 border border-sky-400/25 rounded-2xl p-2.5 text-[11px] text-sky-100 space-y-0.5">
+                    <!-- Populated from custom keybinds -->
+                </div>
+            </div>
+
+            <!-- Right Drawer: SHOP or LOCKER -->
+            <div id="hub-drawer" class="hidden pointer-events-auto rpg-panel rounded-3xl p-5 md:p-6 w-full md:w-[580px] lg:w-[650px] max-h-[65vh] md:max-h-[72vh] flex flex-col ml-auto self-center">
+                <div class="flex items-center justify-between border-b border-white/15 pb-3 mb-3">
+                    <div>
+                        <h2 id="drawer-title" class="font-fantasy text-2xl md:text-3xl font-black text-emerald-300">ROYAL ARMORY</h2>
+                        <p id="drawer-subtitle" class="text-xs text-slate-300">Forge legendary weapons, shields, spells, capes, potions & guardians</p>
+                    </div>
+                    <button onclick="setHubTab('home')" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-rose-500/40 text-white font-bold flex items-center justify-center transition">✕</button>
+                </div>
+
+                <div id="drawer-tabs" class="flex gap-1.5 mb-3.5 overflow-x-auto pb-1"></div>
+                <div id="drawer-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto pr-1 flex-1"></div>
+            </div>
+        </div>
+
+        <!-- Bottom Action Bar -->
+        <div class="pointer-events-auto flex flex-wrap sm:flex-nowrap items-center justify-center gap-2.5 md:gap-4 pb-1">
+            <button id="tab-stages" onclick="openStagesModal()" class="btn-rpg-stages w-[47%] sm:w-36 py-3 px-4 rounded-2xl font-fantasy font-bold text-sm md:text-base tracking-wider flex items-center justify-center gap-1.5">
+                <span>🗺️</span> STAGES
+            </button>
+
+            <button id="tab-shop" onclick="setHubTab('shop')" class="btn-rpg-shop w-[47%] sm:w-36 py-3 px-4 rounded-2xl font-fantasy font-bold text-sm md:text-base tracking-wider flex items-center justify-center gap-1.5">
+                <span>🛒</span> SHOP
+            </button>
+
+            <button id="tab-play" onclick="startAdventure()" class="btn-rpg-play w-full sm:w-56 py-3.5 px-6 rounded-3xl font-fantasy font-black text-xl md:text-2xl tracking-widest flex items-center justify-center gap-2">
+                <span>⚔️</span> PLAY
+            </button>
+
+            <button id="tab-locker" onclick="setHubTab('locker')" class="btn-rpg-locker w-[47%] sm:w-36 py-3 px-4 rounded-2xl font-fantasy font-bold text-sm md:text-base tracking-wider flex items-center justify-center gap-1.5">
+                <span>🛡️</span> LOCKER
+            </button>
+
+            <button id="tab-keys" onclick="openKeybindsModal()" class="btn-rpg-keys w-[47%] sm:w-36 py-3 px-4 rounded-2xl font-fantasy font-bold text-sm md:text-base tracking-wider flex items-center justify-center gap-1.5">
+                <span>⌨️</span> KEYS
+            </button>
+        </div>
+    </main>
+
+    <!-- =====================================================================
+         STAGE & LEVEL SELECTOR MODAL (4 STAGES × 30 LEVELS EACH = 120 LEVELS)
+    ====================================================================== -->
+    <section id="stages-modal" class="hidden ui-layer flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md z-40">
+        <div class="pointer-events-auto rpg-panel rounded-3xl p-5 md:p-7 max-w-2xl w-full max-h-[85vh] flex flex-col border-amber-400/70 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-white/15 pb-3 mb-4">
+                <div>
+                    <h2 class="font-fantasy text-2xl md:text-3xl font-black text-amber-300">REALMS & STAGES</h2>
+                    <p class="text-xs text-slate-300">Choose your Stage Tier (30 Levels per Stage) • Bosses every 5th Level & Level 30!</p>
+                </div>
+                <button onclick="closeStagesModal()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-rose-500/40 text-white font-bold flex items-center justify-center transition">✕</button>
+            </div>
+
+            <!-- 4 Stage Tier Tabs -->
+            <div id="stage-tier-tabs" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4"></div>
+
+            <!-- Stage Info Banner -->
+            <div id="stage-tier-info" class="bg-slate-900/75 border border-white/10 rounded-2xl p-3 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"></div>
+
+            <!-- 30 Levels Grid -->
+            <div id="stage-levels-grid" class="grid grid-cols-5 sm:grid-cols-6 gap-2 overflow-y-auto pr-1 flex-1"></div>
+
+            <div class="mt-4 pt-3 border-t border-white/15 flex justify-end gap-3">
+                <button onclick="closeStagesModal()" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-fantasy font-bold text-slate-200 transition">CLOSE</button>
+                <button onclick="closeStagesModal(); startAdventure();" class="btn-rpg-play px-6 py-2.5 rounded-xl font-fantasy font-black text-sm tracking-wider">⚔️ ENTER SELECTED LEVEL</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- =====================================================================
+         KEYBINDS CUSTOMIZER MODAL
+    ====================================================================== -->
+    <section id="keybinds-modal" class="hidden ui-layer flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md z-40">
+        <div class="pointer-events-auto rpg-panel rounded-3xl p-5 md:p-7 max-w-lg w-full max-h-[85vh] flex flex-col border-purple-400/70 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-white/15 pb-3 mb-3">
+                <div>
+                    <h2 class="font-fantasy text-2xl font-black text-purple-300">CUSTOM KEYBINDS</h2>
+                    <p class="text-xs text-slate-300">Click any button below, then press a Key or Mouse Button</p>
+                </div>
+                <button onclick="closeKeybindsModal()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-rose-500/40 text-white font-bold flex items-center justify-center transition">✕</button>
+            </div>
+
+            <div id="keybinds-list" class="space-y-2 overflow-y-auto pr-1 flex-1"></div>
+
+            <div class="flex items-center justify-between gap-3 mt-4 pt-3 border-t border-white/15">
+                <button onclick="resetDefaultKeybinds()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-fantasy font-bold text-slate-200 transition">
+                    ↺ RESET DEFAULTS
+                </button>
+                <button onclick="closeKeybindsModal()" class="px-6 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 text-xs font-fantasy font-bold text-white transition">
+                    DONE
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- =====================================================================
+         IN-GAME PAUSE OVERLAY
+    ====================================================================== -->
+    <section id="pause-modal" class="hidden ui-layer flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm z-30">
+        <div class="pointer-events-auto rpg-panel rounded-3xl p-6 max-w-sm w-full text-center border-amber-400/60">
+            <h2 class="font-fantasy text-3xl font-black text-amber-300">GAME PAUSED</h2>
+            <p class="text-xs text-slate-300 mt-1">Adjust controls or return to the Sanctuary</p>
+            <div class="flex flex-col gap-3 mt-5">
+                <button onclick="togglePauseMenu()" class="btn-rpg-play w-full py-3 rounded-2xl font-fantasy font-black text-base tracking-wider">
+                    ▶ RESUME BATTLE
+                </button>
+                <button onclick="openKeybindsModal()" class="btn-rpg-keys w-full py-3 rounded-2xl font-fantasy font-bold text-sm tracking-wider">
+                    ⌨️ EDIT KEYBINDS
+                </button>
+                <button onclick="returnToHub()" class="w-full py-3 rounded-2xl bg-white/10 hover:bg-rose-500/30 border border-white/15 font-fantasy font-bold text-sm text-slate-200 transition">
+                    ◀ RETURN TO SANCTUARY
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- =====================================================================
+         2. IN-GAME ACTION RPG HUD
+    ====================================================================== -->
+    <section id="rpg-hud" class="hidden ui-layer flex flex-col justify-between p-3 md:p-5 pt-20 md:pt-22">
+        <!-- Top-Center Stage, Level & Boss Bar -->
+        <div class="flex flex-col items-center">
+            <div class="rpg-panel px-5 py-2 rounded-3xl flex items-center gap-4 md:gap-5">
+                <div class="text-center">
+                    <div id="hud-stage-name" class="text-[10px] uppercase font-bold text-amber-300">Bronze Stage</div>
+                    <div id="hud-wave" class="font-fantasy font-black text-lg md:text-2xl text-white">Level 1 / 30</div>
+                </div>
+                <div class="h-7 w-[2px] bg-white/15"></div>
+                <div class="text-center">
+                    <div class="text-[10px] uppercase font-bold text-rose-300">Foes Left</div>
+                    <div id="hud-foes" class="font-fantasy font-black text-xl md:text-2xl text-rose-400">0</div>
+                </div>
+                <div class="h-7 w-[2px] bg-white/15"></div>
+                <div class="text-center">
+                    <div class="text-[10px] uppercase font-bold text-amber-300">Loot Gold</div>
+                    <div id="hud-gold" class="font-fantasy font-black text-xl md:text-2xl text-amber-300">+0</div>
+                </div>
+            </div>
+
+            <!-- Boss Health Bar -->
+            <div id="boss-bar-wrap" class="hidden w-72 md:w-96 mt-2.5 rpg-panel px-4 py-2 rounded-2xl border-rose-500/70">
+                <div class="flex justify-between text-xs font-fantasy font-bold text-rose-300 uppercase mb-1">
+                    <span id="boss-name-label">🔥 BOSS</span>
+                    <span id="boss-hp-pct">100%</span>
+                </div>
+                <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden p-0.5">
+                    <div id="boss-hp-fill" class="h-full w-full bg-gradient-to-r from-rose-600 via-red-500 to-amber-400 rounded-full transition-all duration-150"></div>
+                </div>
+            </div>
+
+            <!-- Active Buffs Row -->
+            <div id="hud-active-buffs" class="flex flex-wrap justify-center gap-2 mt-2"></div>
+        </div>
+
+        <!-- Bottom Bar: Vitals, Potions, Mobile D-Pad & Combat Skills -->
+        <div class="flex flex-col md:flex-row items-center justify-between gap-2 w-full max-w-6xl mx-auto pb-1">
+            <!-- Left: Health, Mana & Stamina Bars + Potion Belt -->
+            <div class="flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto">
+                <div class="rpg-panel px-3.5 py-2 rounded-2xl w-full sm:w-60 space-y-1">
+                    <div>
+                        <div class="flex justify-between text-[10px] font-fantasy font-bold">
+                            <span class="text-rose-300">❤️ HEALTH</span>
+                            <span id="hud-hp-val" class="text-white">120 / 120</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden p-0.5">
+                            <div id="hud-hp-bar" class="h-full w-full bg-gradient-to-r from-rose-600 to-emerald-400 rounded-full transition-all duration-150"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[10px] font-fantasy font-bold">
+                            <span class="text-sky-300">💧 MANA</span>
+                            <span id="hud-mp-val" class="text-white">100 / 100</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden p-0.5">
+                            <div id="hud-mp-bar" class="h-full w-full bg-gradient-to-r from-blue-600 to-cyan-300 rounded-full transition-all duration-150"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[10px] font-fantasy font-bold">
+                            <span class="text-amber-300">⚡ STAMINA</span>
+                            <span id="hud-stam-val" class="text-white">100 / 100</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden p-0.5">
+                            <div id="hud-stam-bar" class="h-full w-full bg-gradient-to-r from-amber-500 to-yellow-300 rounded-full transition-all duration-150"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Consumable Potion Belt [1, 2, 3] -->
+                <div class="flex gap-1.5 pointer-events-auto">
+                    <button onclick="usePotion('health')" class="rpg-panel px-2.5 py-2 rounded-2xl border-rose-400/50 flex flex-col items-center min-w-[54px] active:scale-95 transition">
+                        <span class="text-base">🧪</span>
+                        <span id="pot-hp-count" class="font-fantasy font-bold text-xs text-rose-300">x2</span>
+                        <span id="bind-badge-pot1" class="text-[9px] text-slate-300 font-bold">[1]</span>
+                    </button>
+                    <button onclick="usePotion('mana')" class="rpg-panel px-2.5 py-2 rounded-2xl border-sky-400/50 flex flex-col items-center min-w-[54px] active:scale-95 transition">
+                        <span class="text-base">⚗️</span>
+                        <span id="pot-mp-count" class="font-fantasy font-bold text-xs text-sky-300">x2</span>
+                        <span id="bind-badge-pot2" class="text-[9px] text-slate-300 font-bold">[2]</span>
+                    </button>
+                    <button onclick="usePotion('fury')" class="rpg-panel px-2.5 py-2 rounded-2xl border-amber-400/50 flex flex-col items-center min-w-[54px] active:scale-95 transition">
+                        <span class="text-base">🔥</span>
+                        <span id="pot-fury-count" class="font-fantasy font-bold text-xs text-amber-300">x1</span>
+                        <span id="bind-badge-pot3" class="text-[9px] text-slate-300 font-bold">[3]</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile Directional Pad -->
+            <div class="flex md:hidden gap-1.5 pointer-events-auto">
+                <button id="pad-left" class="rpg-panel w-10 h-10 rounded-xl font-bold text-base active:bg-amber-500/40">◄</button>
+                <button id="pad-up" class="rpg-panel w-10 h-10 rounded-xl font-bold text-base active:bg-amber-500/40">▲</button>
+                <button id="pad-down" class="rpg-panel w-10 h-10 rounded-xl font-bold text-base active:bg-amber-500/40">▼</button>
+                <button id="pad-right" class="rpg-panel w-10 h-10 rounded-xl font-bold text-base active:bg-amber-500/40">►</button>
+            </div>
+
+            <!-- Right: Combat Skills (Slash, Shield Block, Spell, Dodge, Summon Guardian, Ultimate) -->
+            <div class="flex flex-wrap justify-center items-center gap-1.5 pointer-events-auto">
+                <button onclick="triggerSwordAttack()" class="rpg-panel px-2.5 py-2 rounded-2xl border-amber-400/60 flex flex-col items-center min-w-[58px] active:scale-95 transition">
+                    <span class="text-base">⚔️</span>
+                    <span class="font-fantasy font-bold text-[10px] text-amber-200">SLASH</span>
+                    <span id="bind-badge-attack" class="text-[9px] text-amber-400 font-bold">[LMB]</span>
+                </button>
+
+                <button id="btn-block-hud" onpointerdown="setBlocking(true)" onpointerup="setBlocking(false)" onpointerleave="setBlocking(false)" class="rpg-panel px-2.5 py-2 rounded-2xl border-cyan-400/60 flex flex-col items-center min-w-[58px] active:scale-95 transition">
+                    <span class="text-base">🛡️</span>
+                    <span class="font-fantasy font-bold text-[10px] text-cyan-200">GUARD</span>
+                    <span id="bind-badge-block" class="text-[9px] text-cyan-400 font-bold">[F]</span>
+                </button>
+
+                <button onclick="triggerCastSpell()" class="rpg-panel px-2.5 py-2 rounded-2xl border-sky-400/60 flex flex-col items-center min-w-[58px] active:scale-95 transition">
+                    <span class="text-base">✨</span>
+                    <span class="font-fantasy font-bold text-[10px] text-sky-200">SPELL</span>
+                    <span id="bind-badge-spell" class="text-[9px] text-sky-400 font-bold">[E]</span>
+                </button>
+
+                <button onclick="triggerDodgeRoll()" class="rpg-panel px-2.5 py-2 rounded-2xl border-emerald-400/60 flex flex-col items-center min-w-[58px] active:scale-95 transition">
+                    <span class="text-base">💨</span>
+                    <span id="hud-dodge-lbl" class="font-fantasy font-bold text-[10px] text-emerald-200">DODGE</span>
+                    <span id="bind-badge-dodge" class="text-[9px] text-emerald-400 font-bold">[SHIFT]</span>
+                </button>
+
+                <button id="btn-summon-hud" onclick="triggerSummonGuardian()" class="rpg-panel px-2.5 py-2 rounded-2xl border-teal-400/60 flex flex-col items-center min-w-[60px] active:scale-95 transition">
+                    <span class="text-base">🗿</span>
+                    <span id="hud-summon-lbl" class="font-fantasy font-bold text-[10px] text-teal-200">GUARDIAN</span>
+                    <span id="bind-badge-summon" class="text-[9px] text-teal-400 font-bold">[G]</span>
+                </button>
+
+                <button id="btn-ult-hud" onclick="triggerArcaneBurst()" class="rpg-panel px-2.5 py-2 rounded-2xl border-purple-400/60 flex flex-col items-center min-w-[58px] active:scale-95 transition">
+                    <span class="text-base">🌟</span>
+                    <span id="hud-ult-lbl" class="font-fantasy font-bold text-[10px] text-purple-200">0%</span>
+                    <span id="bind-badge-ult" class="text-[9px] text-purple-400 font-bold">[Q]</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- =====================================================================
+         3. DEFEAT SUMMARY MODAL
+    ====================================================================== -->
+    <section id="gameover-screen" class="hidden ui-layer flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm z-30">
+        <div class="pointer-events-auto rpg-panel rounded-3xl p-6 md:p-8 max-w-md w-full text-center border-amber-400/60">
+            <div id="go-stage-subtitle" class="text-xs uppercase tracking-widest text-rose-400 font-bold">Bronze Stage • Level 1</div>
+            <h2 class="font-fantasy text-3xl md:text-4xl font-black text-white mt-1">CHAMPION FALLEN</h2>
+
+            <div class="grid grid-cols-2 gap-3 my-5 text-left">
+                <div class="bg-slate-900/75 rounded-2xl p-3.5 border border-white/10">
+                    <div class="text-xs text-slate-400 font-bold uppercase">Level Reached</div>
+                    <div id="go-wave" class="font-fantasy text-xl font-bold text-sky-300">Level 1</div>
+                </div>
+                <div class="bg-slate-900/75 rounded-2xl p-3.5 border border-white/10">
+                    <div class="text-xs text-slate-400 font-bold uppercase">Monsters Slain</div>
+                    <div id="go-kills" class="font-fantasy text-xl font-bold text-rose-400">0</div>
+                </div>
+                <div class="bg-slate-900/75 rounded-2xl p-3.5 border border-white/10 col-span-2 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs text-slate-400 font-bold uppercase">Gold Looted</div>
+                        <div id="go-gold" class="font-fantasy text-2xl font-bold text-amber-300">+0 Gold</div>
+                    </div>
+                    <span class="text-3xl">🪙</span>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-3">
+                <button onclick="startAdventure()" class="btn-rpg-play w-full py-3.5 rounded-2xl font-fantasy font-black text-lg tracking-wider">
+                    ↻ RETRY LEVEL
+                </button>
+                <button onclick="returnToHub()" class="btn-rpg-locker w-full py-3 rounded-2xl font-fantasy font-bold text-sm tracking-wider">
+                    RETURN TO SANCTUARY (SHOP / STAGES)
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. STAGE REALMS (4 STAGES × 30 LEVELS EACH), BOSSES, ARMORY & SAVE DATA
+         * ============================================================================
+         */
+        const STAGE_TIERS = [
+            {
+                id: 'bronze',
+                name: 'Bronze Stage',
+                icon: '🥉',
+                badgeColor: '#d97706',
+                skyColor: 0x1e3a5f,
+                fogColor: 0x1e3a5f,
+                floorColor: 0x475569,
+                trimColor: 0xf59e0b,
+                hpMult: 1.0,
+                dmgMult: 1.0,
+                goldMult: 1.0,
+                desc: 'Sunlit Citadel Courtyard — Ideal for mastering 360° sword combos & spells.'
+            },
+            {
+                id: 'silver',
+                name: 'Silver Stage',
+                icon: '🥈',
+                badgeColor: '#38bdf8',
+                skyColor: 0x0f2942,
+                fogColor: 0x0f2942,
+                floorColor: 0x334155,
+                trimColor: 0x38bdf8,
+                hpMult: 2.1,
+                dmgMult: 1.55,
+                goldMult: 1.8,
+                desc: 'Frostborne Moonlit Spire — Faster foes, glacial bosses & double gold rewards!'
+            },
+            {
+                id: 'gold',
+                name: 'Gold Stage',
+                icon: '🥇',
+                badgeColor: '#fbbf24',
+                skyColor: 0x3b1728,
+                fogColor: 0x3b1728,
+                floorColor: 0x292524,
+                trimColor: 0xfbbf24,
+                hpMult: 3.8,
+                dmgMult: 2.25,
+                goldMult: 3.0,
+                desc: 'Solar Dragon Sanctum — Ruthless warlords, elemental bosses & massive loot!'
+            },
+            {
+                id: 'mythic',
+                name: 'Mythic Stage',
+                icon: '👑',
+                badgeColor: '#e879f9',
+                skyColor: 0x190b2e,
+                fogColor: 0x190b2e,
+                floorColor: 0x1e1b4b,
+                trimColor: 0xe879f9,
+                hpMult: 6.2,
+                dmgMult: 3.1,
+                goldMult: 4.5,
+                desc: 'Astral Void Abyss — Ultimate endgame trial against Celestial & Void Emperors!'
+            }
+        ];
+
+        const BOSS_ROSTER = [
+            {
+                id: 'goblin_king',
+                name: 'BROK, THE GOBLIN KING',
+                skin: 0x15803d,
+                armor: 0xb45309,
+                eye: 0xfde047,
+                scale: 1.45,
+                speed: 6.2,
+                ability: 'meteor_volley',
+                abilityInterval: 2.4
+            },
+            {
+                id: 'granite_colossus',
+                name: 'GRANITE JUGGERNAUT',
+                skin: 0x44403c,
+                armor: 0x78716c,
+                eye: 0xf97316,
+                scale: 1.75,
+                speed: 4.3,
+                ability: 'earthquake_slam',
+                abilityInterval: 2.8
+            },
+            {
+                id: 'frost_lich',
+                name: 'MALAKOR, FROST LICH',
+                skin: 0xbae6fd,
+                armor: 0x0284c7,
+                eye: 0x22d3ee,
+                scale: 1.5,
+                speed: 5.4,
+                ability: 'blink_blizzard',
+                abilityInterval: 2.5
+            },
+            {
+                id: 'storm_titan',
+                name: 'VALKYR, STORM TITAN',
+                skin: 0x334155,
+                armor: 0xfacc15,
+                eye: 0x38bdf8,
+                scale: 1.65,
+                speed: 5.8,
+                ability: 'thunder_cross',
+                abilityInterval: 2.2
+            },
+            {
+                id: 'solar_archon',
+                name: 'AURELIUS, SOLAR ARCHON',
+                skin: 0xfef08a,
+                armor: 0xd97706,
+                eye: 0xffffff,
+                scale: 1.6,
+                speed: 6.0,
+                ability: 'solar_flare_ring',
+                abilityInterval: 2.3
+            },
+            {
+                id: 'abyssal_warlord',
+                name: 'THE ABYSSAL WARLORD',
+                skin: 0x4c1d95,
+                armor: 0x18181b,
+                eye: 0xf43f5e,
+                scale: 1.7,
+                speed: 5.6,
+                ability: 'abyssal_fan',
+                abilityInterval: 2.0
+            },
+            {
+                id: 'void_emperor',
+                name: 'XERATH, VOID EMPEROR',
+                skin: 0x09090b,
+                armor: 0x7e22ce,
+                eye: 0xe879f9,
+                scale: 1.85,
+                speed: 6.4,
+                ability: 'void_cataclysm',
+                abilityInterval: 1.9
+            }
+        ];
+
+        const CATALOG = {
+            weapons: [
+                { id: 'citadel_longsword', name: 'Citadel Longsword', desc: 'Balanced knightly steel blade. Hits forward arc (360° on Combo Finisher).', price: 0, bladeColor: 0xe2e8f0, edgeGlow: 0x38bdf8, hiltColor: 0xd97706, damage: 26, reach: 3.6, style: 'longsword' },
+                { id: 'twinblades_viper', name: 'Dragonfang Twinblades', desc: 'Dual venomous emerald blades — hits EVERYWHERE around you on every swing!', price: 2400, bladeColor: 0x10b981, edgeGlow: 0x34d399, hiltColor: 0x064e3b, damage: 34, reach: 3.7, style: 'twinblades' },
+                { id: 'sunfire_greatsword', name: 'Sunfire Greatsword', desc: 'Massive solar claymore forged in dragonfire. 360° blast on 4th combo hit.', price: 3200, bladeColor: 0xfbbf24, edgeGlow: 0xf97316, hiltColor: 0x7c2d12, damage: 45, reach: 4.2, style: 'greatsword' },
+                { id: 'storm_halberd', name: 'Stormbreaker Halberd', desc: 'Long-reach poleaxe with sweeping forward cleaves & 360° finisher.', price: 4200, bladeColor: 0x38bdf8, edgeGlow: 0x7dd3fc, hiltColor: 0x1e3a8a, damage: 53, reach: 4.8, style: 'halberd' },
+                { id: 'frostbite_katana', name: 'Frostbite Katana', desc: 'Razor-sharp glacial blade that chills and slows enemies.', price: 5200, bladeColor: 0xbae6fd, edgeGlow: 0x22d3ee, hiltColor: 0x0f172a, damage: 60, reach: 4.0, style: 'katana', chill: true },
+                { id: 'celestial_warhammer', name: 'Celestial Warhammer', desc: 'Crushing golden maul with heavy knockback & 360° slam finisher.', price: 6800, bladeColor: 0xfde047, edgeGlow: 0xfef08a, hiltColor: 0x92400e, damage: 72, reach: 4.3, style: 'warhammer' },
+                { id: 'voidreaver_blade', name: 'Voidreaver Claymore', desc: 'Cursed obsidian greatsword that steals +4 HP per hit.', price: 8200, bladeColor: 0x311042, edgeGlow: 0xe879f9, hiltColor: 0x18181b, damage: 80, reach: 4.5, style: 'greatsword', lifesteal: 4 },
+                { id: 'crimson_scythe', name: 'Bloodmoon War-Scythe', desc: 'Sweeping crimson reaper scythe that drains +5 HP per hit.', price: 9800, bladeColor: 0xf43f5e, edgeGlow: 0xfb7185, hiltColor: 0x18181b, damage: 88, reach: 4.9, style: 'scythe', lifesteal: 5 },
+                { id: 'thunder_trident', name: 'Poseidon Storm Trident', desc: 'Three-pronged sea-god spear unleashing electric arcs.', price: 11500, bladeColor: 0x67e8f9, edgeGlow: 0xfde047, hiltColor: 0x0369a1, damage: 96, reach: 4.9, style: 'trident' },
+                { id: 'starlight_lance', name: 'Astral Valkyrie Lance', desc: 'Celestial jousting spear with devastating 360° nova finisher.', price: 14000, bladeColor: 0xffffff, edgeGlow: 0xf472b6, hiltColor: 0xfbbf24, damage: 112, reach: 5.0, style: 'trident' },
+                { id: 'soul_reaver_glaive', name: 'Soulreaver Twin-Glaive', desc: 'Double-ended shadow-emerald warblade — hits 360° around you on EVERY swing!', price: 16000, bladeColor: 0x10b981, edgeGlow: 0x34d399, hiltColor: 0x022c22, damage: 124, reach: 5.1, style: 'glaive', lifesteal: 5 },
+                { id: 'inferno_drakeblade', name: 'Inferno Drakeblade', desc: 'Molten volcanic greatsword that erupts with fiery 360° finishers.', price: 17500, bladeColor: 0xf97316, edgeGlow: 0xfef08a, hiltColor: 0x7c2d12, damage: 134, reach: 4.9, style: 'greatsword' },
+                { id: 'omega_excalibur', name: 'Excalibur, Blade of Kings', desc: 'Supreme sovereign relic radiating golden light & +6 HP/hit.', price: 18500, bladeColor: 0xfef9c3, edgeGlow: 0xfbbf24, hiltColor: 0xd97706, damage: 142, reach: 5.0, style: 'greatsword', lifesteal: 6 },
+                { id: 'cosmic_infinity_edge', name: 'Infinity Star-Edge', desc: 'Transcendent double-ended prismatic blade — hits EVERYWHERE on EVERY swing!', price: 24000, bladeColor: 0xe879f9, edgeGlow: 0x38bdf8, hiltColor: 0xfde047, damage: 170, reach: 5.4, style: 'glaive', lifesteal: 8, chill: true }
+            ],
+            capes: [
+                { id: 'royal_banner', name: 'Royal Banner Cape', desc: 'Classic flowing Citadel cloak trimmed in gold thread.', price: 0, color: 0x1d4ed8, trim: 0xfbbf24, style: 'cape' },
+                { id: 'crimson_sovereign', name: 'Crimson Sovereign Cloak', desc: 'Long scarlet warlord mantle billowing behind your armor.', price: 2200, color: 0x991b1b, trim: 0xf59e0b, style: 'mantle' },
+                { id: 'shadow_wraith_shroud', name: 'Shadow Wraith Shroud', desc: 'Tattered midnight-violet phantom cloak infused with mist.', price: 4200, color: 0x2e1065, trim: 0xc084fc, style: 'mantle' },
+                { id: 'frost_monarch_cape', name: 'Frost Monarch Cape', desc: 'Glacial ice-silk cloak shimmering with winter frost.', price: 6200, color: 0x0284c7, trim: 0x67e8f9, style: 'cape' },
+                { id: 'seraphim_wings', name: 'Seraphim Light Wings', desc: 'Radiant golden-white angelic energy wings!', price: 9500, color: 0xfef08a, trim: 0xfbbf24, style: 'wings' },
+                { id: 'abyssal_dragon_wings', name: 'Abyssal Dragon Wings', desc: 'Spreading crimson-obsidian demon wings of pure power!', price: 14000, color: 0xe11d48, trim: 0xf97316, style: 'wings' }
+            ],
+            shields: [
+                { id: 'knight_kite', name: 'Knight Kite Shield', desc: 'Sturdy steel heater shield blocking 60% incoming damage.', price: 0, primary: 0x334155, trim: 0xfbbf24, blockPct: 0.60, reflect: false },
+                { id: 'dragon_bulwark', name: 'Dragonscale Bulwark', desc: 'Heavy crimson tower shield blocking 75% damage.', price: 2800, primary: 0x991b1b, trim: 0xf59e0b, blockPct: 0.75, reflect: false },
+                { id: 'aegis_mirror', name: 'Aegis Mirror Shield', desc: 'Enchanted crystal shield blocking 84% & reflecting bolts!', price: 5400, primary: 0x0284c7, trim: 0x38bdf8, blockPct: 0.84, reflect: true },
+                { id: 'celestial_bastion', name: 'Celestial Sun-Aegis', desc: 'Divine golden bastion blocking 92% & reflecting magic!', price: 11000, primary: 0xfbbf24, trim: 0xffffff, blockPct: 0.92, reflect: true }
+            ],
+            guardians: [
+                { id: 'stone_sentinel', name: 'Stone Sentinel', desc: 'Summons an armored Stone Knight ally that slashes nearby foes.', price: 0, color: 0x64748b, accent: 0x38bdf8, type: 'knight' },
+                { id: 'flame_archon', name: 'Flame Archon', desc: 'Summons a blazing Fire Spirit that hurls fireballs at enemies.', price: 3600, color: 0xea580c, accent: 0xfde047, type: 'mage' },
+                { id: 'healing_ward', name: 'Sanctuary Healing Ward', desc: 'Deploys a radiant totem that restores +8 HP/sec to you!', price: 4800, color: 0x10b981, accent: 0xa7f3d0, type: 'healer' },
+                { id: 'astral_seraph', name: 'Astral Valkyrie Companion', desc: 'Summons a celestial spirit firing rapid star-bolts!', price: 9500, color: 0xe879f9, accent: 0xfef08a, type: 'mage' }
+            ],
+            potions: [
+                { id: 'health', name: 'Crimson Health Elixir', desc: 'Instantly restores +60 Health during battle.', price: 450, icon: '🧪', color: '#f43f5e' },
+                { id: 'mana', name: 'Sapphire Mana Draught', desc: 'Instantly restores +70 Mana for spellcasting.', price: 400, icon: '⚗️', color: '#38bdf8' },
+                { id: 'fury', name: 'Dragon Fury Tonic', desc: 'Grants +60% Attack & Spell Damage for 12 seconds!', price: 750, icon: '🔥', color: '#f59e0b' }
+            ],
+            armors: [
+                { id: 'royal_vanguard', name: 'Royal Vanguard', desc: 'Forged citadel steel trimmed with gold filigree.', price: 0, plate: 0x94a3b8, cloth: 0x1e3a8a, trim: 0xfbbf24, visor: 0x38bdf8 },
+                { id: 'crimson_dragon', name: 'Crimson Dragonplate', desc: 'Infernal red battleplate worn by dragon-slayers.', price: 3000, plate: 0x991b1b, cloth: 0x18181b, trim: 0xf59e0b, visor: 0xfef08a },
+                { id: 'emerald_warden', name: 'Emerald Warden', desc: 'Enchanted sylvan mithril armor blessed by ancient spirits.', price: 5500, plate: 0x065f46, cloth: 0x022c22, trim: 0x34d399, visor: 0xa7f3d0 },
+                { id: 'astral_paladin', name: 'Astral Paladin', desc: 'Celestial ivory & gold armor radiating starlight.', price: 8500, plate: 0xf1f5f9, cloth: 0x4f46e5, trim: 0xfde047, visor: 0xe879f9 },
+                { id: 'obsidian_berserker', name: 'Obsidian Dreadnought', desc: 'Forged volcanic black-iron armor with glowing magma veins.', price: 11500, plate: 0x18181b, cloth: 0x7f1d1d, trim: 0xf97316, visor: 0xfef08a },
+                { id: 'frost_valkyrie', name: 'Glacial Valkyrie', desc: 'Crystal-forged diamond & sapphire Frostborne battleplate.', price: 14500, plate: 0xbae6fd, cloth: 0x0369a1, trim: 0xffffff, visor: 0x22d3ee },
+                { id: 'shadow_monarch', name: 'Shadow Monarch Plate', desc: 'Abyssal sovereign armor wreathed in violet-crimson aura.', price: 18500, plate: 0x1e1b4b, cloth: 0x4c1d95, trim: 0xe879f9, visor: 0xf43f5e },
+                { id: 'celestial_emperor', name: 'Sun-God Imperium', desc: 'Mythic golden-solar plate worn by the Eternal Champion.', price: 23000, plate: 0xfbbf24, cloth: 0xb45309, trim: 0xffffff, visor: 0x38bdf8 }
+            ],
+            spells: [
+                { id: 'arcane_bolt', name: 'Arcane Bolt', desc: 'Rapid homing sapphire energy missile.', price: 0, color: 0x38bdf8, manaCost: 18, damage: 34, speed: 29, aoe: 1.5, count: 1 },
+                { id: 'emerald_barrage', name: 'Emerald Wind Volley', desc: 'Fires 3 fan-spread wind blades simultaneously!', price: 1900, color: 0x34d399, manaCost: 24, damage: 28, speed: 30, aoe: 1.6, count: 3 },
+                { id: 'hellfire_meteor', name: 'Hellfire Meteor', desc: 'Launches an explosive fireball that scorches groups.', price: 2600, color: 0xf97316, manaCost: 28, damage: 62, speed: 24, aoe: 4.6, count: 1 },
+                { id: 'glacial_storm', name: 'Glacial Nova', desc: 'Fires freezing frost shards that shatter and slow foes.', price: 3800, color: 0x67e8f9, manaCost: 26, damage: 52, speed: 27, aoe: 4.0, slow: true, count: 1 },
+                { id: 'shadow_lances', name: 'Shadow Triple Lances', desc: 'Unleashes 3 piercing dark-void spears.', price: 5000, color: 0xc084fc, manaCost: 30, damage: 42, speed: 33, aoe: 2.0, count: 3 },
+                { id: 'thunder_god', name: 'Thunder Judgment', desc: 'High-voltage lightning orb that blasts wide areas.', price: 6800, color: 0xfde047, manaCost: 32, damage: 85, speed: 35, aoe: 5.2, count: 1 },
+                { id: 'phoenix_wave', name: 'Solar Phoenix Fan', desc: 'Launches 5 blazing fireballs across the battlefield!', price: 8800, color: 0xfb7185, manaCost: 36, damage: 44, speed: 28, aoe: 2.8, count: 5 },
+                { id: 'void_singularity', name: 'Void Singularity', desc: 'Collapsing black-hole orb with massive gravitational AoE.', price: 11000, color: 0xe879f9, manaCost: 38, damage: 115, speed: 22, aoe: 6.2, slow: true, count: 1 },
+                { id: 'celestial_starfall', name: 'Celestial Starfall', desc: 'Fires 5 homing starlight meteors that detonate on impact!', price: 14500, color: 0xfef08a, manaCost: 40, damage: 60, speed: 32, aoe: 3.4, count: 5 },
+                { id: 'omni_blade_tempest', name: '360° Blade Tempest', desc: 'Launches 8 spinning spectral swords in EVERY direction!', price: 16500, color: 0x38bdf8, manaCost: 38, damage: 65, speed: 30, aoe: 2.8, count: 8 },
+                { id: 'dragon_breath_ring', name: 'Inferno Ring of Fire', desc: 'Erupts 8 blazing dragon-fire orbs all around you!', price: 18000, color: 0xf97316, manaCost: 40, damage: 80, speed: 27, aoe: 3.4, count: 8 },
+                { id: 'apocalypse_nova', name: 'Omega Ragnarok Orb', desc: 'Cataclysmic arcane sun obliterating everything in radius 7.5!', price: 19500, color: 0xffffff, manaCost: 45, damage: 160, speed: 26, aoe: 7.5, count: 1 },
+                { id: 'astral_judgment_8', name: 'Astral 8-Fold Judgment', desc: 'Fires 8 cosmic star-bolts in a full 360° circle!', price: 23500, color: 0xe879f9, manaCost: 46, damage: 108, speed: 34, aoe: 3.8, count: 8 }
+            ],
+            upgrades: [
+                { id: 'vitality', name: 'Titan Vitality (Health)', desc: 'Increases Max Health (+30 HP per level).', basePrice: 1400, maxLevel: 10 },
+                { id: 'endurance', name: 'Heroic Endurance (Stamina)', desc: 'Increases Max Stamina (+25) & Stamina recovery speed.', basePrice: 1500, maxLevel: 10 },
+                { id: 'strength', name: 'Blade & Spell Mastery', desc: 'Increases Sword & Spell damage (+18% per level).', basePrice: 1800, maxLevel: 10 },
+                { id: 'wisdom', name: 'Arcane Conduit (Mana)', desc: 'Increases Max Mana & Mana regeneration speed.', basePrice: 1600, maxLevel: 10 }
+            ]
+        };
+
+        const DEFAULT_KEYBINDS = {
+            moveUp: 'KeyW',
+            moveDown: 'KeyS',
+            moveLeft: 'KeyA',
+            moveRight: 'KeyD',
+            attack: 'Mouse0',
+            block: 'KeyF',
+            spell: 'KeyE',
+            dodge: 'ShiftLeft',
+            summon: 'KeyG',
+            ultimate: 'KeyQ',
+            pot1: 'Digit1',
+            pot2: 'Digit2',
+            pot3: 'Digit3'
+        };
+
+        const KEYBIND_LABELS = {
+            moveUp: 'Move North / Up',
+            moveDown: 'Move South / Down',
+            moveLeft: 'Move West / Left',
+            moveRight: 'Move East / Right',
+            attack: '360° Sword Combo',
+            block: 'Raise Shield Guard',
+            spell: 'Cast Arcane Spell',
+            dodge: 'Dodge Roll (Invulnerable)',
+            summon: 'Summon Guardian Ally',
+            ultimate: 'Arcane Burst Ultimate',
+            pot1: 'Drink Health Potion',
+            pot2: 'Drink Mana Potion',
+            pot3: 'Drink Fury Tonic'
+        };
+
+        const SAVE_KEY = 'valoria_blade_arcana_save_v6';
+        let playerData = {
+            gold: 400,
+            selectedStage: 'bronze',
+            selectedLevel: 1,
+            maxUnlockedLevel: { bronze: 1, silver: 1, gold: 1, mythic: 1 },
+            unlockedWeapons: ['citadel_longsword'],
+            unlockedShields: ['knight_kite'],
+            unlockedCapes: ['royal_banner'],
+            unlockedGuardians: ['stone_sentinel'],
+            unlockedArmors: ['royal_vanguard'],
+            unlockedSpells: ['arcane_bolt'],
+            equippedWeapon: 'citadel_longsword',
+            equippedShield: 'knight_kite',
+            equippedCape: 'royal_banner',
+            equippedGuardian: 'stone_sentinel',
+            equippedArmor: 'royal_vanguard',
+            equippedSpell: 'arcane_bolt',
+            potions: { health: 2, mana: 2, fury: 1 },
+            upgrades: { vitality: 1, endurance: 1, strength: 1, wisdom: 1 },
+            keybinds: { ...DEFAULT_KEYBINDS }
+        };
+
+        function loadSaveData() {
+            try {
+                const raw = localStorage.getItem(SAVE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    playerData = { ...playerData, ...parsed };
+                    playerData.upgrades = { ...{ vitality: 1, endurance: 1, strength: 1, wisdom: 1 }, ...(parsed.upgrades || {}) };
+                    playerData.potions = { ...{ health: 2, mana: 2, fury: 1 }, ...(parsed.potions || {}) };
+                    playerData.keybinds = { ...DEFAULT_KEYBINDS, ...(parsed.keybinds || {}) };
+                    playerData.maxUnlockedLevel = { ...{ bronze: 1, silver: 1, gold: 1, mythic: 1 }, ...(parsed.maxUnlockedLevel || {}) };
+                }
+            } catch (e) { console.warn(e); }
+            updateCurrencyUI();
+            refreshKeybindBadges();
+        }
+
+        function writeSaveData() {
+            try { localStorage.setItem(SAVE_KEY, JSON.stringify(playerData)); } catch (e) {}
+            updateCurrencyUI();
+        }
+
+        function updateCurrencyUI() {
+            document.getElementById('ui-gold').textContent = playerData.gold.toLocaleString();
+            const tier = STAGE_TIERS.find(t => t.id === playerData.selectedStage) || STAGE_TIERS[0];
+            document.getElementById('ui-current-stage-badge').textContent = `${tier.name.replace(' Stage', '')} Lv.${playerData.selectedLevel || 1}`;
+        }
+
+        function formatBindCode(code) {
+            if (!code) return 'NONE';
+            if (code === 'Mouse0') return 'L-CLICK';
+            if (code === 'Mouse2') return 'R-CLICK';
+            if (code === 'Mouse1') return 'M-CLICK';
+            if (code.startsWith('Key')) return code.slice(3).toUpperCase();
+            if (code.startsWith('Digit')) return code.slice(5);
+            if (code === 'ShiftLeft' || code === 'ShiftRight') return 'SHIFT';
+            if (code === 'Space') return 'SPACE';
+            if (code === 'ControlLeft' || code === 'ControlRight') return 'CTRL';
+            return code.toUpperCase();
+        }
+
+        function refreshKeybindBadges() {
+            const kb = playerData.keybinds;
+            document.getElementById('bind-badge-attack').textContent = `[${formatBindCode(kb.attack)}]`;
+            document.getElementById('bind-badge-block').textContent = `[${formatBindCode(kb.block)}]`;
+            document.getElementById('bind-badge-spell').textContent = `[${formatBindCode(kb.spell)}]`;
+            document.getElementById('bind-badge-dodge').textContent = `[${formatBindCode(kb.dodge)}]`;
+            document.getElementById('bind-badge-summon').textContent = `[${formatBindCode(kb.summon)}]`;
+            document.getElementById('bind-badge-ult').textContent = `[${formatBindCode(kb.ultimate)}]`;
+            document.getElementById('bind-badge-pot1').textContent = `[${formatBindCode(kb.pot1)}]`;
+            document.getElementById('bind-badge-pot2').textContent = `[${formatBindCode(kb.pot2)}]`;
+            document.getElementById('bind-badge-pot3').textContent = `[${formatBindCode(kb.pot3)}]`;
+
+            const hintEl = document.getElementById('hub-controls-hint');
+            if (hintEl) {
+                hintEl.innerHTML = `
+                    <div class="font-fantasy font-bold text-amber-300 uppercase">Active Keybinds (Customizable)</div>
+                    <div><b>${formatBindCode(kb.attack)}</b> 360° Slash &nbsp;•&nbsp; <b>${formatBindCode(kb.block)}</b> Shield &nbsp;•&nbsp; <b>${formatBindCode(kb.spell)}</b> Spell</div>
+                    <div><b>${formatBindCode(kb.dodge)}</b> Dodge &nbsp;•&nbsp; <b>${formatBindCode(kb.summon)}</b> Guardian &nbsp;•&nbsp; <b>${formatBindCode(kb.pot1)}/${formatBindCode(kb.pot2)}/${formatBindCode(kb.pot3)}</b> Potions</div>
+                `;
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 2. PROCEDURAL WEB AUDIO API FANTASY SOUND ENGINE
+         * ============================================================================
+         */
+        class FantasyAudio {
+            constructor() { this.ctx = null; this.muted = false; }
+            init() {
+                if (!this.ctx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AC();
+                }
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+            }
+            toggle() {
+                this.muted = !this.muted;
+                document.getElementById('btn-mute').textContent = this.muted ? '🔇' : '🔊';
+            }
+            playTone(freq, type, dur, vol = 0.14, endFreq = null) {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (slideValid(endFreq)) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + dur);
+            }
+            playSwordSwing(comboStep = 1) {
+                const base = 240 + comboStep * 85;
+                this.playTone(base, 'triangle', 0.16, 0.2, 85);
+                this.playTone(base * 1.6, 'sine', 0.12, 0.1, 110);
+            }
+            playShieldBlock() {
+                this.playTone(580, 'square', 0.14, 0.18, 220);
+                this.playTone(880, 'triangle', 0.18, 0.16, 440);
+            }
+            playPotionDrink() {
+                this.playTone(360, 'sine', 0.12, 0.16, 620);
+                setTimeout(() => this.playTone(540, 'sine', 0.16, 0.18, 860), 90);
+            }
+            playHitImpact() {
+                this.playTone(145, 'sawtooth', 0.16, 0.22, 42);
+            }
+            playSpellCast() {
+                this.playTone(520, 'sine', 0.24, 0.16, 980);
+                this.playTone(780, 'triangle', 0.22, 0.12, 340);
+            }
+            playDodge() {
+                this.playTone(320, 'sine', 0.18, 0.16, 150);
+            }
+            playChestFanfare() {
+                this.playTone(523.25, 'triangle', 0.12, 0.18);
+                setTimeout(() => this.playTone(659.25, 'triangle', 0.12, 0.18), 80);
+                setTimeout(() => this.playTone(783.99, 'triangle', 0.12, 0.18), 160);
+                setTimeout(() => this.playTone(1046.5, 'triangle', 0.28, 0.22), 240);
+            }
+        }
+        function slideValid(v) { return typeof v === 'number' && v > 0; }
+        const sfx = new FantasyAudio();
+        function toggleAudio() { sfx.toggle(); }
+
+        /**
+         * ============================================================================
+         * 3. THREE.JS 3D SCENE, PROCEDURAL PBR TEXTURES & SANCTUARY ARENA
+         * ============================================================================
+         */
+        const canvas = document.getElementById('game-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.24;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1e3a5f);
+        scene.fog = new THREE.FogExp2(0x1e3a5f, 0.009);
+
+        const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 220);
+
+        const hemiLight = new THREE.HemisphereLight(0xfef3c7, 0x0f172a, 1.05);
+        scene.add(hemiLight);
+
+        const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.75);
+        sunLight.position.set(22, 36, 22);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 2048;
+        sunLight.shadow.mapSize.height = 2048;
+        const d = 32;
+        sunLight.shadow.camera.left = -d;
+        sunLight.shadow.camera.right = d;
+        sunLight.shadow.camera.top = d;
+        sunLight.shadow.camera.bottom = -d;
+        scene.add(sunLight);
+
+        // Cinematic Rim & Hero Spotlight for Dramatic Depth
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.9);
+        rimLight.position.set(-24, 18, -24);
+        scene.add(rimLight);
+
+        const heroPointLight = new THREE.PointLight(0xfbbf24, 1.35, 16);
+        heroPointLight.position.set(0, 4.5, 0);
+        scene.add(heroPointLight);
+
+        function createStoneBumpTexture() {
+            const c = document.createElement('canvas');
+            c.width = 256; c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#808080';
+            ctx.fillRect(0, 0, 256, 256);
+            for (let i = 0; i < 2400; i++) {
+                const v = 100 + Math.floor(Math.random() * 56);
+                ctx.fillStyle = `rgb(${v},${v},${v})`;
+                ctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
+            }
+            ctx.strokeStyle = '#484848';
+            ctx.lineWidth = 2;
+            for (let y = 0; y < 256; y += 32) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(8, 8);
+            return tex;
+        }
+
+        function createChainmailBumpTexture() {
+            const c = document.createElement('canvas');
+            c.width = 128; c.height = 128;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#707070';
+            ctx.fillRect(0, 0, 128, 128);
+            ctx.strokeStyle = '#c8c8c8';
+            ctx.lineWidth = 1.5;
+            for (let y = 0; y < 128; y += 8) {
+                for (let x = 0; x < 128; x += 8) {
+                    ctx.beginPath();
+                    ctx.arc(x + ((y / 8) % 2) * 4, y, 3.2, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(3, 3);
+            return tex;
+        }
+
+        const stoneBumpTex = createStoneBumpTexture();
+        const armorBumpTex = createChainmailBumpTexture();
+
+        const COURTYARD_RADIUS = 26;
+        const courtyardGroup = new THREE.Group();
+        scene.add(courtyardGroup);
+
+        const floorMat = new THREE.MeshStandardMaterial({
+            color: 0x475569,
+            bumpMap: stoneBumpTex,
+            bumpScale: 0.06,
+            roughness: 0.72,
+            metalness: 0.1
+        });
+        const floorMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(COURTYARD_RADIUS, COURTYARD_RADIUS - 0.8, 2.0, 48),
+            floorMat
+        );
+        floorMesh.position.y = -1.0;
+        floorMesh.receiveShadow = true;
+        courtyardGroup.add(floorMesh);
+
+        const wallTrimMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+        const wallTrim = new THREE.Mesh(
+            new THREE.TorusGeometry(COURTYARD_RADIUS - 0.15, 0.25, 10, 64),
+            wallTrimMat
+        );
+        wallTrim.rotation.x = Math.PI / 2;
+        wallTrim.position.y = 0.05;
+        courtyardGroup.add(wallTrim);
+
+        const runeRing = new THREE.Mesh(
+            new THREE.RingGeometry(4.0, 4.45, 48),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+        );
+        runeRing.rotation.x = -Math.PI / 2;
+        runeRing.position.y = 0.02;
+        courtyardGroup.add(runeRing);
+
+        const brazierFlames = [];
+        const brazierLights = [];
+        for (let i = 0; i < 8; i++) {
+            const ang = (i / 8) * Math.PI * 2;
+            const bx = Math.cos(ang) * (COURTYARD_RADIUS - 1.2);
+            const bz = Math.sin(ang) * (COURTYARD_RADIUS - 1.2);
+
+            const col = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.75, 0.9, 3.2, 10),
+                new THREE.MeshStandardMaterial({ color: 0x334155, bumpMap: stoneBumpTex, bumpScale: 0.04, roughness: 0.65 })
+            );
+            col.position.set(bx, 1.6, bz);
+            col.castShadow = true;
+            courtyardGroup.add(col);
+
+            const flame = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.48, 0),
+                new THREE.MeshBasicMaterial({ color: 0xf97316 })
+            );
+            flame.position.set(bx, 3.65, bz);
+            courtyardGroup.add(flame);
+            brazierFlames.push(flame);
+
+            if (i % 2 === 0) {
+                const pLight = new THREE.PointLight(0xf97316, 1.2, 18);
+                pLight.position.set(bx, 4.1, bz);
+                courtyardGroup.add(pLight);
+                brazierLights.push(pLight);
+            }
+        }
+
+        // Cinematic Floating Arcane Embers in the Air
+        const ambientEmbersGeo = new THREE.BufferGeometry();
+        const emberCount = 180;
+        const emberPositions = new Float32Array(emberCount * 3);
+        for (let i = 0; i < emberCount; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const r = Math.random() * (COURTYARD_RADIUS + 4);
+            emberPositions[i * 3] = Math.cos(a) * r;
+            emberPositions[i * 3 + 1] = 0.5 + Math.random() * 14;
+            emberPositions[i * 3 + 2] = Math.sin(a) * r;
+        }
+        ambientEmbersGeo.setAttribute('position', new THREE.BufferAttribute(emberPositions, 3));
+        const ambientEmbersMat = new THREE.PointsMaterial({ color: 0xfde047, size: 0.16, transparent: true, opacity: 0.75 });
+        const ambientEmbers = new THREE.Points(ambientEmbersGeo, ambientEmbersMat);
+        scene.add(ambientEmbers);
+
+        function applyStageEnvironment(stageId) {
+            const tier = STAGE_TIERS.find(t => t.id === stageId) || STAGE_TIERS[0];
+            scene.background.setHex(tier.skyColor);
+            scene.fog.color.setHex(tier.fogColor);
+            floorMat.color.setHex(tier.floorColor);
+            wallTrimMat.color.setHex(tier.trimColor);
+            ambientEmbersMat.color.setHex(tier.trimColor);
+        }
+
+        /**
+         * ============================================================================
+         * 4. ARTICULATED HUMANOID CHAMPION RIG, WEAPONS, CAPES & SHIELDS
+         * ============================================================================
+         */
+        const heroRoot = new THREE.Group();
+        scene.add(heroRoot);
+
+        const heroVisualGroup = new THREE.Group();
+        heroRoot.add(heroVisualGroup);
+
+        let heroRig = {
+            bodyPivot: null,
+            headPivot: null,
+            armL: null,
+            elbowL: null,
+            armR: null,
+            elbowR: null,
+            legL: null,
+            kneeL: null,
+            legR: null,
+            kneeR: null,
+            shieldGroup: null
+        };
+
+        const slashArcGeo = new THREE.RingGeometry(1.3, 4.1, 32, 1, 0, Math.PI * 2);
+        const slashArcMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+        const slashArcMesh = new THREE.Mesh(slashArcGeo, slashArcMat);
+        slashArcMesh.rotation.x = -Math.PI / 2;
+        slashArcMesh.position.y = 1.25;
+        heroRoot.add(slashArcMesh);
+
+        const upperSlashArcGeo = new THREE.RingGeometry(1.6, 3.8, 32, 1, 0, Math.PI * 2);
+        const upperSlashArcMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+        const upperSlashArcMesh = new THREE.Mesh(upperSlashArcGeo, upperSlashArcMat);
+        upperSlashArcMesh.rotation.x = -Math.PI / 2.4;
+        upperSlashArcMesh.position.y = 1.65;
+        heroRoot.add(upperSlashArcMesh);
+
+        const forwardSlashGeo = new THREE.RingGeometry(1.2, 4.1, 24, 1, -Math.PI * 0.45, Math.PI * 0.9);
+        const forwardSlashMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+        const forwardSlashMesh = new THREE.Mesh(forwardSlashGeo, forwardSlashMat);
+        forwardSlashMesh.rotation.x = -Math.PI / 2;
+        forwardSlashMesh.rotation.z = Math.PI / 2;
+        forwardSlashMesh.position.y = 1.28;
+        heroRoot.add(forwardSlashMesh);
+
+        function buildWeaponMesh(wp, hiltMat, bladeMat, glowMat) {
+            const wGroup = new THREE.Group();
+            if (wp.style === 'glaive') {
+                const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 8), hiltMat);
+                shaft.rotation.x = Math.PI / 2;
+                const bladeF = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.2, 1.35), bladeMat);
+                bladeF.position.z = 1.65;
+                const glowF = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 1.35), glowMat);
+                glowF.position.z = 1.65;
+                const bladeB = bladeF.clone();
+                bladeB.position.z = -1.65;
+                const glowB = glowF.clone();
+                glowB.position.z = -1.65;
+                wGroup.add(shaft, bladeF, glowF, bladeB, glowB);
+            } else if (wp.style === 'halberd') {
+                const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 2.8, 8), hiltMat);
+                shaft.rotation.x = Math.PI / 2;
+                shaft.position.z = 0.9;
+                const axeHead = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.55, 0.65), bladeMat);
+                axeHead.position.set(0, 0.16, 2.0);
+                const spearTip = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.45, 4), glowMat);
+                spearTip.rotation.x = Math.PI / 2;
+                spearTip.position.z = 2.45;
+                wGroup.add(shaft, axeHead, spearTip);
+            } else if (wp.style === 'warhammer') {
+                const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 2.3, 8), hiltMat);
+                shaft.rotation.x = Math.PI / 2;
+                shaft.position.z = 0.75;
+                const head = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.72, 0.45), bladeMat);
+                head.position.z = 1.85;
+                const bands = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.76, 0.16), glowMat);
+                bands.position.z = 1.85;
+                wGroup.add(shaft, head, bands);
+            } else if (wp.style === 'twinblades') {
+                const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.35, 8), hiltMat);
+                hilt.rotation.x = Math.PI / 2;
+                const blade1 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.13, 1.35), bladeMat);
+                blade1.position.set(-0.08, 0, 0.85);
+                const blade2 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.13, 1.35), glowMat);
+                blade2.position.set(0.08, 0.05, 0.85);
+                wGroup.add(hilt, blade1, blade2);
+            } else if (wp.style === 'scythe') {
+                const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 2.7, 8), hiltMat);
+                shaft.rotation.x = Math.PI / 2;
+                shaft.position.z = 0.9;
+                const crescent = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.95, 0.28), bladeMat);
+                crescent.position.set(0, 0.38, 2.15);
+                crescent.rotation.x = 0.35;
+                const edge = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.98, 0.08), glowMat);
+                edge.position.set(0, 0.38, 2.28);
+                edge.rotation.x = 0.35;
+                wGroup.add(shaft, crescent, edge);
+            } else if (wp.style === 'trident') {
+                const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 2.6, 8), hiltMat);
+                shaft.rotation.x = Math.PI / 2;
+                shaft.position.z = 0.85;
+                const crossbar = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, 0.12), hiltMat);
+                crossbar.position.z = 2.05;
+                const pMid = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.65, 4), glowMat);
+                pMid.rotation.x = Math.PI / 2;
+                pMid.position.z = 2.42;
+                const pL = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.5, 4), bladeMat);
+                pL.rotation.x = Math.PI / 2;
+                pL.position.set(-0.18, 0, 2.32);
+                const pR = pL.clone();
+                pR.position.x = 0.18;
+                wGroup.add(shaft, crossbar, pMid, pL, pR);
+            } else {
+                const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.38, 10), hiltMat);
+                grip.rotation.x = Math.PI / 2;
+                const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), hiltMat);
+                pommel.position.z = -0.21;
+                const guard = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.07, 0.09), hiltMat);
+                guard.position.z = 0.2;
+
+                const isHeavy = wp.style === 'greatsword';
+                const bladeLen = isHeavy ? 2.1 : (wp.style === 'katana' ? 1.85 : 1.65);
+                const bladeW = isHeavy ? 0.22 : (wp.style === 'katana' ? 0.11 : 0.15);
+
+                const blade = new THREE.Mesh(new THREE.BoxGeometry(0.038, bladeW, bladeLen), bladeMat);
+                blade.position.z = 0.2 + bladeLen / 2;
+                const fuller = new THREE.Mesh(new THREE.BoxGeometry(0.046, bladeW * 0.34, bladeLen * 0.94), glowMat);
+                fuller.position.z = 0.2 + bladeLen / 2;
+                const tip = new THREE.Mesh(new THREE.ConeGeometry(bladeW * 0.5, 0.26, 4), bladeMat);
+                tip.rotation.x = Math.PI / 2;
+                tip.scale.set(0.25, 1, 1);
+                tip.position.z = 0.2 + bladeLen + 0.13;
+                wGroup.add(grip, pommel, guard, blade, fuller, tip);
+            }
+            return wGroup;
+        }
+
+        function rebuildHeroModel() {
+            while (heroVisualGroup.children.length > 0) {
+                heroVisualGroup.remove(heroVisualGroup.children[0]);
+            }
+
+            const armor = CATALOG.armors.find(a => a.id === playerData.equippedArmor) || CATALOG.armors[0];
+            const wp = CATALOG.weapons.find(w => w.id === playerData.equippedWeapon) || CATALOG.weapons[0];
+            const sh = CATALOG.shields.find(s => s.id === playerData.equippedShield) || CATALOG.shields[0];
+            const cp = CATALOG.capes.find(c => c.id === playerData.equippedCape) || CATALOG.capes[0];
+
+            slashArcMat.color.setHex(wp.edgeGlow);
+            forwardSlashMat.color.setHex(wp.edgeGlow);
+            upperSlashArcMesh.material.color.setHex(wp.edgeGlow);
+            heroPointLight.color.setHex(wp.edgeGlow);
+
+            const plateMat = new THREE.MeshStandardMaterial({
+                color: armor.plate,
+                bumpMap: armorBumpTex,
+                bumpScale: 0.025,
+                metalness: 0.78,
+                roughness: 0.24
+            });
+            const clothMat = new THREE.MeshStandardMaterial({ color: armor.cloth, roughness: 0.75 });
+            const trimMat = new THREE.MeshStandardMaterial({ color: armor.trim, metalness: 0.85, roughness: 0.2 });
+            const visorMat = new THREE.MeshBasicMaterial({ color: armor.visor });
+            const leatherMat = new THREE.MeshStandardMaterial({ color: 0x291d16, roughness: 0.65 });
+
+            const bodyPivot = new THREE.Group();
+            heroVisualGroup.add(bodyPivot);
+
+            const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.23, 0.24, 12), clothMat);
+            pelvis.position.y = 0.92;
+            pelvis.castShadow = true;
+            bodyPivot.add(pelvis);
+
+            const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.265, 0.265, 0.08, 12), leatherMat);
+            belt.position.y = 1.02;
+            const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.1, 0.06), trimMat);
+            buckle.position.set(0, 1.02, 0.26);
+            bodyPivot.add(belt, buckle);
+
+            [-0.22, 0.22].forEach(tx => {
+                const tasset = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.26, 0.05), plateMat);
+                tasset.position.set(tx, 0.86, 0.16);
+                tasset.rotation.z = tx < 0 ? 0.15 : -0.15;
+                tasset.rotation.x = -0.12;
+                bodyPivot.add(tasset);
+            });
+
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.24, 0.66, 14), plateMat);
+            torso.position.y = 1.35;
+            torso.scale.set(1.15, 1, 0.78);
+            torso.castShadow = true;
+            bodyPivot.add(torso);
+
+            const breastplate = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), plateMat);
+            breastplate.position.set(0, 1.42, 0.11);
+            breastplate.scale.set(1.1, 0.9, 0.65);
+            bodyPivot.add(breastplate);
+
+            const gorget = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.045, 8, 18), trimMat);
+            gorget.rotation.x = Math.PI / 2;
+            gorget.position.y = 1.68;
+            bodyPivot.add(gorget);
+
+            // Flowing Royal Cape OR Seraphim / Dragon Wings
+            const capeMat = new THREE.MeshStandardMaterial({
+                color: cp.color,
+                emissive: cp.style === 'wings' ? cp.color : 0x000000,
+                emissiveIntensity: cp.style === 'wings' ? 0.45 : 0,
+                roughness: 0.55
+            });
+            const capeTrimMat = new THREE.MeshBasicMaterial({ color: cp.trim });
+
+            const cape = new THREE.Group();
+            cape.position.set(0, 1.68, -0.26);
+            if (cp.style === 'wings') {
+                const wingL = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.72, 0.06), capeMat);
+                wingL.position.set(-0.68, 0.15, -0.1);
+                wingL.rotation.set(0.2, 0.35, 0.28);
+                const wingEdgeL = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 0.08), capeTrimMat);
+                wingEdgeL.position.set(-0.68, 0.48, -0.1);
+                wingEdgeL.rotation.set(0.2, 0.35, 0.28);
+
+                const wingR = wingL.clone();
+                wingR.position.x = 0.68;
+                wingR.rotation.set(0.2, -0.35, -0.28);
+                const wingEdgeR = wingEdgeL.clone();
+                wingEdgeR.position.x = 0.68;
+                wingEdgeR.rotation.set(0.2, -0.35, -0.28);
+                cape.add(wingL, wingEdgeL, wingR, wingEdgeR);
+            } else {
+                const width = cp.style === 'mantle' ? 0.84 : 0.68;
+                const length = cp.style === 'mantle' ? 1.32 : 1.15;
+                const cloth = new THREE.Mesh(new THREE.BoxGeometry(width, length, 0.05), capeMat);
+                cloth.position.set(0, -length / 2, 0);
+                cloth.castShadow = true;
+                const border = new THREE.Mesh(new THREE.BoxGeometry(width + 0.04, 0.1, 0.06), capeTrimMat);
+                border.position.set(0, -length + 0.05, 0);
+                cape.add(cloth, border);
+                cape.rotation.x = 0.2;
+            }
+            bodyPivot.add(cape);
+
+            const headPivot = new THREE.Group();
+            headPivot.position.set(0, 1.72, 0);
+            bodyPivot.add(headPivot);
+
+            const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.14, 10), clothMat);
+            neck.position.y = 0.05;
+            headPivot.add(neck);
+
+            const helmDome = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 14), plateMat);
+            helmDome.position.y = 0.24;
+            helmDome.scale.set(0.95, 1.08, 1.05);
+            helmDome.castShadow = true;
+            headPivot.add(helmDome);
+
+            const faceplate = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.16, 0.22, 12), plateMat);
+            faceplate.position.set(0, 0.18, 0.06);
+            headPivot.add(faceplate);
+
+            const visorSlit = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.045, 0.14), visorMat);
+            visorSlit.position.set(0, 0.24, 0.18);
+            headPivot.add(visorSlit);
+
+            const crest = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.34), trimMat);
+            crest.position.set(0, 0.44, -0.02);
+            headPivot.add(crest);
+
+            function buildLimb(isLeft, isArm) {
+                const root = new THREE.Group();
+                const joint = new THREE.Group();
+                if (isArm) {
+                    const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), plateMat);
+                    pauldron.scale.set(1.1, 0.9, 1.1);
+                    const pTrim = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 6, 14), trimMat);
+                    pTrim.rotation.x = Math.PI / 2;
+                    pTrim.position.y = -0.05;
+                    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.32, 10), clothMat);
+                    upper.position.y = -0.18;
+                    root.add(pauldron, pTrim, upper);
+
+                    joint.position.y = -0.34;
+                    const vambrace = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.3, 10), plateMat);
+                    vambrace.position.y = -0.15;
+                    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), leatherMat);
+                    hand.position.y = -0.32;
+                    joint.add(vambrace, hand);
+                    root.add(joint);
+                } else {
+                    const cuisse = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.105, 0.42, 10), plateMat);
+                    cuisse.position.y = -0.21;
+                    cuisse.castShadow = true;
+                    root.add(cuisse);
+
+                    joint.position.y = -0.42;
+                    const kneeCop = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 8), trimMat);
+                    kneeCop.position.z = 0.03;
+                    const greave = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.082, 0.4, 10), plateMat);
+                    greave.position.y = -0.2;
+                    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.28), leatherMat);
+                    boot.position.set(0, -0.42, 0.05);
+                    joint.add(kneeCop, greave, boot);
+                    root.add(joint);
+                }
+                return { root, joint };
+            }
+
+            const armLObj = buildLimb(true, true);
+            armLObj.root.position.set(-0.44, 1.56, 0);
+            bodyPivot.add(armLObj.root);
+
+            const armRObj = buildLimb(false, true);
+            armRObj.root.position.set(0.44, 1.56, 0);
+            bodyPivot.add(armRObj.root);
+
+            const legLObj = buildLimb(true, false);
+            legLObj.root.position.set(-0.17, 0.88, 0);
+            heroVisualGroup.add(legLObj.root);
+
+            const legRObj = buildLimb(false, false);
+            legRObj.root.position.set(0.17, 0.88, 0);
+            heroVisualGroup.add(legRObj.root);
+
+            // Equipped Shield on Left Forearm
+            const shieldGroup = new THREE.Group();
+            shieldGroup.position.set(-0.1, -0.18, 0.06);
+            shieldGroup.rotation.y = -Math.PI / 2;
+            const shBody = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.44, 0.34, 0.07, 6),
+                new THREE.MeshStandardMaterial({ color: sh.primary, metalness: 0.75, roughness: 0.25 })
+            );
+            shBody.rotation.x = Math.PI / 2;
+            shBody.scale.set(0.85, 1.25, 1);
+            const shRim = new THREE.Mesh(
+                new THREE.TorusGeometry(0.41, 0.035, 6, 6),
+                new THREE.MeshStandardMaterial({ color: sh.trim, metalness: 0.85, roughness: 0.2 })
+            );
+            shRim.scale.set(0.85, 1.25, 1);
+            shieldGroup.add(shBody, shRim);
+            armLObj.joint.add(shieldGroup);
+
+            // Equipped Weapon in Right Hand (and Off-Hand Blade if Twinblades!)
+            const bladeMat = new THREE.MeshStandardMaterial({ color: wp.bladeColor, metalness: 0.9, roughness: 0.15 });
+            const glowMat = new THREE.MeshBasicMaterial({ color: wp.edgeGlow });
+            const hiltMat = new THREE.MeshStandardMaterial({ color: wp.hiltColor, metalness: 0.75, roughness: 0.3 });
+            const weaponMesh = buildWeaponMesh(wp, hiltMat, bladeMat, glowMat);
+            weaponMesh.position.set(0, -0.32, 0.05);
+            armRObj.joint.add(weaponMesh);
+
+            if (wp.style === 'twinblades') {
+                const offHandBlade = buildWeaponMesh(wp, hiltMat, bladeMat, glowMat);
+                offHandBlade.position.set(0, -0.32, 0.05);
+                armLObj.joint.add(offHandBlade);
+            }
+
+            heroRig = {
+                bodyPivot,
+                headPivot,
+                armL: armLObj.root,
+                elbowL: armLObj.joint,
+                armR: armRObj.root,
+                elbowR: armRObj.joint,
+                legL: legLObj.root,
+                kneeL: legLObj.joint,
+                legR: legRObj.root,
+                kneeR: legRObj.joint,
+                shieldGroup
+            };
+        }
+
+        rebuildHeroModel();
+
+        /**
+         * ============================================================================
+         * 5. PARTICLES, SHOCKWAVE RINGS & FLOATING DAMAGE POPUPS
+         * ============================================================================
+         */
+        const particles = [];
+        const shockwaves = [];
+        const pGeo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
+
+        function spawnParticles(pos, color, count = 12, speed = 8) {
+            for (let i = 0; i < count; i++) {
+                const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 });
+                const mesh = new THREE.Mesh(pGeo, mat);
+                mesh.position.copy(pos);
+                scene.add(mesh);
+                const vel = new THREE.Vector3(
+                    (Math.random() - 0.5) * speed * 2,
+                    Math.random() * speed + 2,
+                    (Math.random() - 0.5) * speed * 2
+                );
+                particles.push({ mesh, vel, life: 0.45 + Math.random() * 0.2, maxLife: 0.65 });
+            }
+        }
+
+        function spawnShockwaveRing(pos, color, maxRadius = 6.5) {
+            const geo = new THREE.RingGeometry(0.6, 1.0, 32);
+            const mat = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.rotation.x = -Math.PI / 2;
+            mesh.position.set(pos.x, 0.12, pos.z);
+            scene.add(mesh);
+            shockwaves.push({ mesh, life: 0.4, maxLife: 0.4, maxRadius });
+        }
+
+        function spawnDamagePopup(worldPos, text, color = '#fbbf24', scale = 1.0) {
+            const v = worldPos.clone().project(camera);
+            if (v.z > 1) return;
+            const x = (v.x * 0.5 + 0.5) * window.innerWidth;
+            const y = (-v.y * 0.5 + 0.5) * window.innerHeight;
+            const el = document.createElement('div');
+            el.className = 'combat-popup';
+            el.style.left = `${x}px`;
+            el.style.top = `${y}px`;
+            el.style.color = color;
+            el.style.fontSize = `${Math.round(20 * scale)}px`;
+            el.textContent = text;
+            document.getElementById('floating-text-layer').appendChild(el);
+            setTimeout(() => el.remove(), 800);
+        }
+
+        /**
+         * ============================================================================
+         * 6. COMBAT STATE, ARENA SHRINES, ALLIED GUARDIANS, MONSTERS & BOSSES
+         * ============================================================================
+         */
+        const combat = {
+            mode: 'HUB', // 'HUB', 'PLAYING', 'GAMEOVER'
+            paused: false,
+            level: 1,
+            kills: 0,
+            runGold: 0,
+            hp: 120,
+            maxHp: 120,
+            mp: 100,
+            maxMp: 100,
+            stamina: 100,
+            maxStamina: 100,
+            pos: new THREE.Vector3(0, 0, 5),
+            vel: new THREE.Vector3(0, 0, 0),
+            facingAngle: 0,
+            aimPoint: new THREE.Vector3(0, 0, 0),
+            comboStep: 0,
+            comboResetTimer: 0,
+            attackAnimTimer: 0,
+            isBlocking: false,
+            dodgeCooldown: 0,
+            dodgeTimer: 0,
+            summonCooldown: 0,
+            furyPotionTimer: 0,
+            ultCharge: 35,
+            screenShake: 0
+        };
+
+        let enemies = [];
+        let spells = [];
+        let destructibles = [];
+        let lootDrops = [];
+        let alliedGuardians = [];
+
+        function clearBattlefield() {
+            enemies.forEach(e => scene.remove(e.mesh));
+            spells.forEach(s => scene.remove(s.mesh));
+            destructibles.forEach(d => scene.remove(d.mesh));
+            lootDrops.forEach(l => scene.remove(l.mesh));
+            alliedGuardians.forEach(g => scene.remove(g.mesh));
+            enemies = [];
+            spells = [];
+            destructibles = [];
+            lootDrops = [];
+            alliedGuardians = [];
+        }
+
+        function spawnAlliedGuardian() {
+            const gd = CATALOG.guardians.find(g => g.id === playerData.equippedGuardian) || CATALOG.guardians[0];
+            const group = new THREE.Group();
+            group.position.set(combat.pos.x + 1.8, 0, combat.pos.z + 1.2);
+
+            const bodyMat = new THREE.MeshStandardMaterial({ color: gd.color, metalness: 0.7, roughness: 0.3 });
+            const accMat = new THREE.MeshBasicMaterial({ color: gd.accent });
+
+            if (gd.type === 'healer') {
+                const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 2.2, 8), bodyMat);
+                pillar.position.y = 1.1;
+                const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), accMat);
+                crystal.position.y = 2.6;
+                const aura = new THREE.Mesh(
+                    new THREE.RingGeometry(4.2, 4.5, 32),
+                    new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.5 })
+                );
+                aura.rotation.x = -Math.PI / 2;
+                aura.position.y = 0.06;
+                group.add(pillar, crystal, aura);
+            } else {
+                const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.32, 1.3, 10), bodyMat);
+                torso.position.y = 1.1;
+                const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10), bodyMat);
+                head.position.y = 1.95;
+                const blade = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 1.5), accMat);
+                blade.position.set(0.55, 1.15, 0.65);
+                group.add(torso, head, blade);
+            }
+
+            scene.add(group);
+            alliedGuardians.push({
+                mesh: group,
+                spec: gd,
+                life: 20.0,
+                actTimer: 0.8
+            });
+            sfx.playChestFanfare();
+            spawnParticles(group.position.clone().add(new THREE.Vector3(0, 1, 0)), gd.accent, 20, 8);
+            showToast(`🗿 SUMMONED ${gd.name.toUpperCase()} (20s)!`);
+        }
+
+        function spawnDestructibles(count = 6) {
+            const urnGeo = new THREE.CylinderGeometry(0.55, 0.42, 1.2, 10);
+            const urnMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.45, metalness: 0.25 });
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const dist = 6 + Math.random() * (COURTYARD_RADIUS - 10);
+                const ux = Math.cos(ang) * dist;
+                const uz = Math.sin(ang) * dist;
+                const mesh = new THREE.Mesh(urnGeo, urnMat);
+                mesh.position.set(ux, 0.6, uz);
+                mesh.castShadow = true;
+                scene.add(mesh);
+                destructibles.push({ mesh, x: ux, z: uz });
+            }
+        }
+
+        function spawnLootDrop(pos, type) {
+            let geo = new THREE.CylinderGeometry(0.38, 0.38, 0.12, 12);
+            geo.rotateX(Math.PI / 2);
+            let color = 0xfbbf24;
+            if (type === 'heart') {
+                geo = new THREE.OctahedronGeometry(0.45, 0);
+                color = 0xf43f5e;
+            } else if (type === 'mana') {
+                geo = new THREE.OctahedronGeometry(0.45, 0);
+                color = 0x38bdf8;
+            } else if (type === 'potion') {
+                geo = new THREE.CylinderGeometry(0.24, 0.32, 0.55, 10);
+                color = 0x10b981;
+            }
+            const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color }));
+            mesh.position.set(pos.x, 0.6, pos.z);
+            scene.add(mesh);
+            lootDrops.push({
+                mesh,
+                type,
+                vel: new THREE.Vector3((Math.random() - 0.5) * 6, 6.2, (Math.random() - 0.5) * 6),
+                life: 22
+            });
+        }
+
+        function spawnLevelEnemies(levelNum) {
+            const tier = STAGE_TIERS.find(t => t.id === playerData.selectedStage) || STAGE_TIERS[0];
+            const isBossLevel = (levelNum % 5 === 0) || levelNum === 30;
+            const count = isBossLevel ? 4 + Math.floor(levelNum / 5) : Math.min(22, 5 + Math.floor(levelNum * 0.85));
+
+            for (let i = 0; i < count; i++) {
+                const ang = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+                const dist = COURTYARD_RADIUS - 3.8;
+                const ex = Math.cos(ang) * dist;
+                const ez = Math.sin(ang) * dist;
+
+                const r = Math.random();
+                let kind = 'goblin';
+                if (levelNum >= 2 && r > 0.56) kind = 'archer';
+                if (levelNum >= 3 && r > 0.78) kind = 'golem';
+                createMonster(kind, ex, ez, levelNum, tier, null);
+            }
+
+            if (isBossLevel) {
+                const bossIdx = (Math.floor(levelNum / 5) - 1 + STAGE_TIERS.indexOf(tier)) % BOSS_ROSTER.length;
+                const bossSpec = BOSS_ROSTER[bossIdx];
+                createMonster('boss', 0, -15, levelNum, tier, bossSpec);
+                document.getElementById('boss-bar-wrap').classList.remove('hidden');
+                document.getElementById('boss-name-label').textContent = `🔥 ${bossSpec.name}`;
+                showToast(`⚠️ ${tier.icon} LEVEL ${levelNum}: ${bossSpec.name}!`);
+            } else {
+                document.getElementById('boss-bar-wrap').classList.add('hidden');
+                showToast(`${tier.icon} ${tier.name.toUpperCase()} — LEVEL ${levelNum} / 30!`);
+            }
+
+            if (destructibles.length < 4) spawnDestructibles(4);
+        }
+
+        function buildHumanoidMonsterMesh(kind, bossSpec = null) {
+            const group = new THREE.Group();
+            let skinColor = 0x3f6212;
+            let armorColor = 0x713f12;
+            let eyeColor = 0xfef08a;
+            let scale = 1.0;
+
+            if (kind === 'archer') {
+                skinColor = 0xd6d3d1; armorColor = 0x312e81; eyeColor = 0x38bdf8;
+            } else if (kind === 'golem') {
+                skinColor = 0x292524; armorColor = 0x44403c; eyeColor = 0xf97316; scale = 1.38;
+            } else if (kind === 'boss' && bossSpec) {
+                skinColor = bossSpec.skin;
+                armorColor = bossSpec.armor;
+                eyeColor = bossSpec.eye;
+                scale = bossSpec.scale;
+            }
+
+            const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.55 });
+            const eArmorMat = new THREE.MeshStandardMaterial({ color: armorColor, bumpMap: armorBumpTex, bumpScale: 0.025, metalness: 0.72, roughness: 0.28 });
+            const eEyeMat = new THREE.MeshBasicMaterial({ color: eyeColor });
+
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.28, 0.78, 12), eArmorMat);
+            torso.position.y = 1.25;
+            torso.scale.set(1.15, 1, 0.85);
+            torso.castShadow = true;
+            group.add(torso);
+
+            // Armored Shoulder Pauldrons & Spikes on Enemies
+            const pauldronGeo = new THREE.SphereGeometry(0.21, 10, 8);
+            const pL = new THREE.Mesh(pauldronGeo, eArmorMat);
+            pL.position.set(-0.46, 1.56, 0);
+            const pR = pL.clone();
+            pR.position.x = 0.46;
+            const spikeL = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.28, 5), eEyeMat);
+            spikeL.position.set(-0.52, 1.75, 0);
+            spikeL.rotation.z = 0.35;
+            const spikeR = spikeL.clone();
+            spikeR.position.x = 0.52;
+            spikeR.rotation.z = -0.35;
+            group.add(pL, pR, spikeL, spikeR);
+
+            // Dark Enemy Cape / Tattered Banner
+            const eCape = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.95, 0.04), new THREE.MeshStandardMaterial({ color: armorColor, roughness: 0.85 }));
+            eCape.position.set(0, 1.05, -0.26);
+            eCape.rotation.x = 0.22;
+            group.add(eCape);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), skinMat);
+            head.position.set(0, 1.82, 0.05);
+            head.castShadow = true;
+            const helmCap = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.25, 0.22, 12), eArmorMat);
+            helmCap.position.set(0, 1.9, 0.03);
+            const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.065, 0.12), eEyeMat);
+            eyes.position.set(0, 1.83, 0.24);
+            group.add(head, helmCap, eyes);
+
+            if (kind === 'boss' || kind === 'golem') {
+                const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.48, 6), eEyeMat);
+                hornL.position.set(-0.22, 2.08, 0);
+                hornL.rotation.z = 0.45;
+                const hornR = hornL.clone();
+                hornR.position.x = 0.22;
+                hornR.rotation.z = -0.45;
+                group.add(hornL, hornR);
+            }
+            if (kind === 'boss') {
+                const bossCrown = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.045, 6, 16), eEyeMat);
+                bossCrown.rotation.x = Math.PI / 2;
+                bossCrown.position.y = 2.08;
+                const auraRing = new THREE.Mesh(
+                    new THREE.RingGeometry(0.95, 1.15, 28),
+                    new THREE.MeshBasicMaterial({ color: eyeColor, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })
+                );
+                auraRing.rotation.x = -Math.PI / 2;
+                auraRing.position.y = 0.04;
+                group.add(bossCrown, auraRing);
+            }
+
+            const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.85, 8), skinMat);
+            legL.position.set(-0.18, 0.44, 0);
+            const legR = legL.clone();
+            legR.position.x = 0.18;
+            group.add(legL, legR);
+
+            const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.65, 8), skinMat);
+            armL.position.set(-0.46, 1.25, 0.1);
+            armL.rotation.x = -0.5;
+            const armR = armL.clone();
+            armR.position.x = 0.46;
+            group.add(armL, armR);
+
+            if (kind === 'archer') {
+                const bow = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.035, 6, 16, Math.PI), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+                bow.position.set(-0.46, 1.25, 0.42);
+                bow.rotation.y = Math.PI / 2;
+                group.add(bow);
+            } else {
+                const weapon = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.1, 0.16, kind === 'golem' || kind === 'boss' ? 1.85 : 1.2),
+                    new THREE.MeshStandardMaterial({ color: kind === 'boss' ? eyeColor : 0x94a3b8, emissive: kind === 'boss' ? eyeColor : 0x000000, emissiveIntensity: 0.35, metalness: 0.8, roughness: 0.25 })
+                );
+                weapon.position.set(0.46, 1.15, 0.65);
+                group.add(weapon);
+            }
+
+            group.scale.setScalar(scale);
+            return { group, legL, legR, armR, eyeColor };
+        }
+
+        function createMonster(kind, x, z, levelNum, tier, bossSpec = null) {
+            const built = buildHumanoidMonsterMesh(kind, bossSpec);
+            const group = built.group;
+            group.position.set(x, 0, z);
+
+            // 1.7x Harder Difficulty Scaling (Higher Enemy HP, Damage & Speed) + Harder Gold Economy
+            const DIFFICULTY_MULT = 1.7;
+            const levelScale = 1 + (levelNum - 1) * 0.13;
+            let hp = Math.round((46 * levelScale) * tier.hpMult * DIFFICULTY_MULT);
+            let speed = (5.4 + Math.min(3.5, levelNum * 0.1)) * 1.15;
+            let radius = 0.9;
+            let gold = Math.max(3, Math.round((4 + levelNum * 1.1) * tier.goldMult));
+
+            if (kind === 'archer') {
+                hp = Math.round((40 * levelScale) * tier.hpMult * DIFFICULTY_MULT);
+                speed = 4.9;
+                gold = Math.max(4, Math.round((5 + levelNum * 1.2) * tier.goldMult));
+            } else if (kind === 'golem') {
+                hp = Math.round((130 * levelScale) * tier.hpMult * DIFFICULTY_MULT);
+                speed = 4.3;
+                radius = 1.35;
+                gold = Math.max(8, Math.round((10 + levelNum * 1.8) * tier.goldMult));
+            } else if (kind === 'boss' && bossSpec) {
+                hp = Math.round((480 * levelScale) * tier.hpMult * DIFFICULTY_MULT);
+                speed = bossSpec.speed * 1.12;
+                radius = 1.7;
+                gold = Math.max(35, Math.round((45 + levelNum * 7) * tier.goldMult));
+            }
+
+            scene.add(group);
+            enemies.push({
+                kind,
+                bossSpec,
+                mesh: group,
+                legL: built.legL,
+                legR: built.legR,
+                armR: built.armR,
+                eyeColor: built.eyeColor,
+                hp,
+                maxHp: hp,
+                speed,
+                radius,
+                gold,
+                tierDmgMult: tier.dmgMult * DIFFICULTY_MULT,
+                vel: new THREE.Vector3(),
+                attackCooldown: 0.85 + Math.random() * 0.7,
+                specialCooldown: bossSpec ? Math.max(1.3, bossSpec.abilityInterval * 0.75) : 2.4,
+                slowTimer: 0,
+                walkPhase: Math.random() * 6
+            });
+        }
+
+        /**
+         * ============================================================================
+         * 7. INPUT HANDLING (DYNAMIC KEYBINDS, SHIELD, POTIONS & GUARDIAN SUMMON)
+         * ============================================================================
+         */
+        const pressedKeys = {};
+        const mouseNDC = new THREE.Vector2();
+        const raycaster = new THREE.Raycaster();
+        const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.5);
+        let listeningForAction = null;
+
+        function triggerActionByCode(code) {
+            if (listeningForAction) {
+                playerData.keybinds[listeningForAction] = code;
+                listeningForAction = null;
+                writeSaveData();
+                refreshKeybindBadges();
+                renderKeybindsModal();
+                sfx.playChestFanfare();
+                showToast(`✅ Bound to [${formatBindCode(code)}]`);
+                return;
+            }
+
+            if (combat.mode !== 'PLAYING' || combat.paused) return;
+            const kb = playerData.keybinds;
+            if (code === kb.attack) triggerSwordAttack();
+            if (code === kb.block) setBlocking(true);
+            if (code === kb.spell) triggerCastSpell();
+            if (code === kb.dodge) triggerDodgeRoll();
+            if (code === kb.summon) triggerSummonGuardian();
+            if (code === kb.ultimate) triggerArcaneBurst();
+            if (code === kb.pot1) usePotion('health');
+            if (code === kb.pot2) usePotion('mana');
+            if (code === kb.pot3) usePotion('fury');
+        }
+
+        function releaseActionByCode(code) {
+            const kb = playerData.keybinds;
+            if (code === kb.block) setBlocking(false);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Escape' || e.code === 'KeyP') {
+                if (listeningForAction) {
+                    listeningForAction = null;
+                    renderKeybindsModal();
+                    return;
+                }
+                if (!document.getElementById('stages-modal').classList.contains('hidden')) {
+                    closeStagesModal();
+                    return;
+                }
+                if (!document.getElementById('keybinds-modal').classList.contains('hidden')) {
+                    closeKeybindsModal();
+                    return;
+                }
+                if (combat.mode === 'PLAYING') {
+                    togglePauseMenu();
+                    return;
+                }
+            }
+            pressedKeys[e.code] = true;
+            if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && combat.mode === 'PLAYING') {
+                e.preventDefault();
+            }
+            triggerActionByCode(e.code);
+        });
+
+        window.addEventListener('keyup', (e) => {
+            pressedKeys[e.code] = false;
+            releaseActionByCode(e.code);
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            mouseNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouseNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        });
+
+        canvas.addEventListener('pointerdown', (e) => {
+            const mouseCode = `Mouse${e.button}`;
+            if (listeningForAction) {
+                e.preventDefault();
+                triggerActionByCode(mouseCode);
+                return;
+            }
+            if (combat.mode !== 'PLAYING' || combat.paused) return;
+            triggerActionByCode(mouseCode);
+        });
+
+        window.addEventListener('pointerup', (e) => {
+            releaseActionByCode(`Mouse${e.button}`);
+        });
+
+        window.addEventListener('contextmenu', (e) => {
+            if (combat.mode === 'PLAYING' || listeningForAction) e.preventDefault();
+        });
+
+        const bindPad = (id, bindKey) => {
+            const el = document.getElementById(id);
+            el.addEventListener('pointerdown', (e) => { e.stopPropagation(); pressedKeys[playerData.keybinds[bindKey]] = true; });
+            el.addEventListener('pointerup', (e) => { e.stopPropagation(); pressedKeys[playerData.keybinds[bindKey]] = false; });
+            el.addEventListener('pointerleave', () => { pressedKeys[playerData.keybinds[bindKey]] = false; });
+        };
+        bindPad('pad-left', 'moveLeft');
+        bindPad('pad-right', 'moveRight');
+        bindPad('pad-up', 'moveUp');
+        bindPad('pad-down', 'moveDown');
+
+        function setBlocking(active) {
+            if (combat.mode !== 'PLAYING' || combat.paused) {
+                combat.isBlocking = false;
+                return;
+            }
+            combat.isBlocking = active;
+            const btn = document.getElementById('btn-block-hud');
+            if (btn) btn.classList.toggle('bg-cyan-500/35', active);
+        }
+
+        function usePotion(type) {
+            if (combat.mode !== 'PLAYING' || combat.paused) return;
+            if ((playerData.potions[type] || 0) <= 0) {
+                showToast('⚠️ No potions of that type left! Buy more in the Shop!');
+                return;
+            }
+            playerData.potions[type]--;
+            writeSaveData();
+            sfx.playPotionDrink();
+
+            if (type === 'health') {
+                combat.hp = Math.min(combat.maxHp, combat.hp + 60);
+                spawnParticles(combat.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 0xf43f5e, 16, 7);
+                spawnDamagePopup(combat.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), '+60 HP', '#f43f5e', 1.2);
+            } else if (type === 'mana') {
+                combat.mp = Math.min(combat.maxMp, combat.mp + 70);
+                spawnParticles(combat.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 0x38bdf8, 16, 7);
+                spawnDamagePopup(combat.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), '+70 MP', '#38bdf8', 1.2);
+            } else if (type === 'fury') {
+                combat.furyPotionTimer = 12.0;
+                spawnParticles(combat.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 0xf59e0b, 20, 8);
+                showToast('🔥 DRAGON FURY TONIC ACTIVE (+60% DMG FOR 12s)!');
+            }
+        }
+
+        function triggerSummonGuardian() {
+            if (combat.mode !== 'PLAYING' || combat.paused) return;
+            if (combat.summonCooldown > 0) {
+                showToast(`⏳ Guardian recharging (${combat.summonCooldown.toFixed(1)}s)`);
+                return;
+            }
+            combat.summonCooldown = 14.0;
+            spawnAlliedGuardian();
+        }
+
+        function faceCursorDirection() {
+            raycaster.setFromCamera(mouseNDC, camera);
+            const hit = new THREE.Vector3();
+            if (raycaster.ray.intersectPlane(groundPlane, hit)) {
+                combat.aimPoint.copy(hit);
+                const dx = hit.x - combat.pos.x;
+                const dz = hit.z - combat.pos.z;
+                if (dx * dx + dz * dz > 0.04) {
+                    combat.facingAngle = Math.atan2(dx, dz);
+                }
+            }
+        }
+
+        function triggerSwordAttack() {
+            if (combat.mode !== 'PLAYING' || combat.paused || combat.attackAnimTimer > 0.12) return;
+            const swingStaminaCost = 11;
+            if (combat.stamina < swingStaminaCost) {
+                showToast('⚡ Low Stamina! Recovering...');
+                return;
+            }
+            combat.stamina = Math.max(0, combat.stamina - swingStaminaCost);
+            setBlocking(false);
+            faceCursorDirection();
+
+            // 4-Hit Combo Chain!
+            // Double-bladed weapons (twinblades / glaive) hit 360° around you on EVERY swing;
+            // All other weapons hit in a forward directional arc on Steps 1-3, and hit 360° everywhere on Step 4 (Combo Finisher)!
+            combat.comboStep = (combat.comboStep % 4) + 1;
+            combat.comboResetTimer = 1.35;
+            combat.attackAnimTimer = 0.34;
+            sfx.playSwordSwing(combat.comboStep);
+
+            const lungeDist = combat.comboStep === 4 ? 7.5 : 4.0;
+            combat.vel.x += Math.sin(combat.facingAngle) * lungeDist;
+            combat.vel.z += Math.cos(combat.facingAngle) * lungeDist;
+
+            const wp = CATALOG.weapons.find(w => w.id === playerData.equippedWeapon) || CATALOG.weapons[0];
+            const isDoubleBladed = (wp.style === 'twinblades' || wp.style === 'glaive');
+            const isOmniSwing = isDoubleBladed || (combat.comboStep === 4);
+
+            const strMult = (1 + (playerData.upgrades.strength - 1) * 0.18) * (combat.furyPotionTimer > 0 ? 1.6 : 1.0);
+            const comboMults = [1.0, 1.05, 1.25, 1.45, 1.85];
+            const dmg = Math.round(wp.damage * strMult * comboMults[combat.comboStep]);
+
+            // Visual Slash Arc (360° Ring for Double-Bladed or 4th-Hit Finisher; Forward Arc for regular swings)
+            if (isOmniSwing) {
+                slashArcMat.opacity = 0.92;
+                slashArcMesh.scale.setScalar(0.95 + combat.comboStep * 0.16);
+                upperSlashArcMesh.material.opacity = 0.85;
+                upperSlashArcMesh.scale.setScalar(0.9 + combat.comboStep * 0.18);
+                spawnShockwaveRing(combat.pos, wp.edgeGlow, wp.reach + (combat.comboStep === 4 ? 2.4 : 1.1));
+                combat.screenShake = combat.comboStep === 4 ? 0.32 : 0.15;
+            } else {
+                forwardSlashMat.opacity = 0.92;
+                forwardSlashMesh.rotation.z = combat.facingAngle + Math.PI / 2;
+                forwardSlashMesh.scale.setScalar(0.95 + combat.comboStep * 0.12);
+            }
+            spawnParticles(combat.pos.clone().add(new THREE.Vector3(0, 1.25, 0)), wp.edgeGlow, 8 + combat.comboStep * 4, 8);
+
+            const forwardDir = new THREE.Vector3(Math.sin(combat.facingAngle), 0, Math.cos(combat.facingAngle));
+
+            // Smash Urns (360° if OmniSwing, or forward cone otherwise)
+            for (let i = destructibles.length - 1; i >= 0; i--) {
+                const d = destructibles[i];
+                const toD = new THREE.Vector3(d.x - combat.pos.x, 0, d.z - combat.pos.z);
+                const dist = toD.length();
+                const inAngle = isOmniSwing || (dist > 0.01 && toD.normalize().dot(forwardDir) > 0.15);
+                if (dist <= wp.reach + 1.0 && inAngle) {
+                    sfx.playHitImpact();
+                    spawnParticles(new THREE.Vector3(d.x, 0.8, d.z), 0xfbbf24, 14, 7);
+                    spawnLootDrop(new THREE.Vector3(d.x, 0, d.z), 'gold');
+                    const r = Math.random();
+                    if (r < 0.45) spawnLootDrop(new THREE.Vector3(d.x, 0, d.z), 'heart');
+                    else if (r < 0.78) spawnLootDrop(new THREE.Vector3(d.x, 0, d.z), 'mana');
+                    else spawnLootDrop(new THREE.Vector3(d.x, 0, d.z), 'potion');
+                    scene.remove(d.mesh);
+                    destructibles.splice(i, 1);
+                }
+            }
+
+            // Enemy Hit Detection: 360° only for Double-Bladed Weapons OR the 4th (final) combo move!
+            const effectiveReach = wp.reach + (combat.comboStep === 4 ? 1.5 : 0.45);
+            enemies.forEach(e => {
+                const toE = new THREE.Vector3().subVectors(e.mesh.position, combat.pos);
+                toE.y = 0;
+                const dist = toE.length();
+                if (dist <= effectiveReach + e.radius) {
+                    const pushDir = dist > 0.01 ? toE.clone().normalize() : forwardDir.clone();
+                    if (!isOmniSwing && pushDir.dot(forwardDir) < 0.12) return;
+
+                    e.hp -= dmg;
+                    if (wp.chill) e.slowTimer = 2.8;
+                    if (wp.lifesteal) combat.hp = Math.min(combat.maxHp, combat.hp + wp.lifesteal);
+                    e.vel.add(pushDir.multiplyScalar(combat.comboStep === 4 ? 16 : 8));
+                    sfx.playHitImpact();
+                    spawnParticles(e.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0)), wp.edgeGlow, 12, 8);
+                    const label = isOmniSwing ? `360° ${dmg}!` : `${dmg}`;
+                    spawnDamagePopup(
+                        e.mesh.position.clone().add(new THREE.Vector3(0, 2.0, 0)),
+                        label,
+                        isOmniSwing ? '#fbbf24' : '#ffffff',
+                        combat.comboStep === 4 ? 1.35 : 1.05
+                    );
+                    combat.ultCharge = Math.min(100, combat.ultCharge + 7);
+                }
+            });
+        }
+
+        function triggerCastSpell() {
+            if (combat.mode !== 'PLAYING' || combat.paused) return;
+            setBlocking(false);
+            const sp = CATALOG.spells.find(s => s.id === playerData.equippedSpell) || CATALOG.spells[0];
+            if (combat.mp < sp.manaCost) {
+                showToast('💧 Not enough Mana!');
+                return;
+            }
+            combat.mp -= sp.manaCost;
+            faceCursorDirection();
+            sfx.playSpellCast();
+
+            const baseDir = new THREE.Vector3(Math.sin(combat.facingAngle), 0, Math.cos(combat.facingAngle));
+            const strMult = (1 + (playerData.upgrades.strength - 1) * 0.18) * (combat.furyPotionTimer > 0 ? 1.6 : 1.0);
+            const count = sp.count || 1;
+            const angles = count === 8
+                ? [0, Math.PI * 0.25, Math.PI * 0.5, Math.PI * 0.75, Math.PI, -Math.PI * 0.75, -Math.PI * 0.5, -Math.PI * 0.25]
+                : (count === 5 ? [-0.36, -0.18, 0, 0.18, 0.36] : (count === 3 ? [-0.22, 0, 0.22] : [0]));
+
+            angles.forEach(ang => {
+                const dir = baseDir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), ang);
+                const orb = new THREE.Mesh(
+                    new THREE.IcosahedronGeometry(0.38, 1),
+                    new THREE.MeshBasicMaterial({ color: sp.color })
+                );
+                orb.position.set(combat.pos.x + dir.x * 1.1, 1.35, combat.pos.z + dir.z * 1.1);
+                scene.add(orb);
+
+                spells.push({
+                    fromPlayer: true,
+                    mesh: orb,
+                    vel: dir.multiplyScalar(sp.speed),
+                    damage: Math.round(sp.damage * strMult),
+                    aoe: sp.aoe,
+                    color: sp.color,
+                    slow: !!sp.slow,
+                    life: 1.7
+                });
+            });
+        }
+
+        function triggerDodgeRoll() {
+            if (combat.mode !== 'PLAYING' || combat.paused || combat.dodgeCooldown > 0) return;
+            const dodgeStaminaCost = 22;
+            if (combat.stamina < dodgeStaminaCost) {
+                showToast('⚡ Not enough Stamina to Dodge!');
+                return;
+            }
+            combat.stamina = Math.max(0, combat.stamina - dodgeStaminaCost);
+            setBlocking(false);
+            combat.dodgeCooldown = 1.15;
+            combat.dodgeTimer = 0.32;
+            sfx.playDodge();
+
+            const kb = playerData.keybinds;
+            let mx = 0, mz = 0;
+            if (pressedKeys[kb.moveUp] || pressedKeys['ArrowUp']) mz -= 1;
+            if (pressedKeys[kb.moveDown] || pressedKeys['ArrowDown']) mz += 1;
+            if (pressedKeys[kb.moveLeft] || pressedKeys['ArrowLeft']) mx -= 1;
+            if (pressedKeys[kb.moveRight] || pressedKeys['ArrowRight']) mx += 1;
+
+            const dodgeDir = new THREE.Vector3(mx, 0, mz);
+            if (dodgeDir.lengthSq() > 0) dodgeDir.normalize();
+            else dodgeDir.set(Math.sin(combat.facingAngle), 0, Math.cos(combat.facingAngle));
+
+            combat.vel.copy(dodgeDir.multiplyScalar(25));
+            spawnParticles(combat.pos.clone().add(new THREE.Vector3(0, 0.8, 0)), 0x34d399, 14, 7);
+        }
+
+        function triggerArcaneBurst() {
+            if (combat.mode !== 'PLAYING' || combat.paused || combat.ultCharge < 100) return;
+            combat.ultCharge = 0;
+            combat.screenShake = 0.55;
+            sfx.playChestFanfare();
+            spawnShockwaveRing(combat.pos, 0xc084fc, 11.5);
+            spawnParticles(combat.pos.clone().add(new THREE.Vector3(0, 1.4, 0)), 0xe879f9, 36, 14);
+            showToast('🌟 ARCANE BURST UNLEASHED!');
+
+            const strMult = (1 + (playerData.upgrades.strength - 1) * 0.18) * (combat.furyPotionTimer > 0 ? 1.6 : 1.0);
+            const burstDmg = Math.round(145 * strMult);
+            enemies.forEach(e => {
+                const d = e.mesh.position.distanceTo(combat.pos);
+                if (d < 11.5) {
+                    e.hp -= burstDmg;
+                    e.slowTimer = 3.0;
+                    const push = new THREE.Vector3().subVectors(e.mesh.position, combat.pos).normalize().multiplyScalar(22);
+                    e.vel.add(push);
+                    spawnDamagePopup(e.mesh.position.clone().add(new THREE.Vector3(0, 2.2, 0)), `${burstDmg}!`, '#e879f9', 1.4);
+                }
+            });
+        }
+
+        function damageHero(amount, attackerPos = null) {
+            if (combat.dodgeTimer > 0) return;
+
+            if (combat.isBlocking) {
+                const sh = CATALOG.shields.find(s => s.id === playerData.equippedShield) || CATALOG.shields[0];
+                const reduced = Math.max(1, Math.round(amount * (1 - sh.blockPct)));
+                combat.hp = Math.max(0, combat.hp - reduced);
+                sfx.playShieldBlock();
+                spawnParticles(combat.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), sh.trim, 12, 7);
+                spawnDamagePopup(combat.pos.clone().add(new THREE.Vector3(0, 2.1, 0)), `BLOCKED (-${reduced})`, '#38bdf8', 1.05);
+
+                if (sh.reflect && attackerPos) {
+                    const dir = new THREE.Vector3().subVectors(attackerPos, combat.pos).setY(0).normalize();
+                    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+                    orb.position.set(combat.pos.x + dir.x, 1.3, combat.pos.z + dir.z);
+                    scene.add(orb);
+                    spells.push({ fromPlayer: true, mesh: orb, vel: dir.multiplyScalar(32), damage: 45, aoe: 2.0, color: 0x38bdf8, life: 1.4 });
+                }
+                if (combat.hp <= 0) triggerDefeat();
+                return;
+            }
+
+            combat.hp = Math.max(0, combat.hp - amount);
+            combat.screenShake = 0.35;
+            sfx.playHitImpact();
+            spawnDamagePopup(combat.pos.clone().add(new THREE.Vector3(0, 2.0, 0)), `-${amount}`, '#f43f5e', 1.2);
+            if (combat.hp <= 0) triggerDefeat();
+        }
+
+        /**
+         * ============================================================================
+         * 8. ADVENTURE FLOW, PAUSE MENU & MAIN COMBAT UPDATE LOOP
+         * ============================================================================
+         */
+        function togglePauseMenu() {
+            if (combat.mode !== 'PLAYING') return;
+            combat.paused = !combat.paused;
+            document.getElementById('pause-modal').classList.toggle('hidden', !combat.paused);
+        }
+
+        function startAdventure() {
+            sfx.init();
+            sfx.playChestFanfare();
+            combat.paused = false;
+            applyStageEnvironment(playerData.selectedStage);
+
+            document.getElementById('hub-screen').classList.add('hidden');
+            document.getElementById('gameover-screen').classList.add('hidden');
+            document.getElementById('pause-modal').classList.add('hidden');
+            document.getElementById('stages-modal').classList.add('hidden');
+            document.getElementById('rpg-hud').classList.remove('hidden');
+            document.getElementById('btn-pause-menu').classList.remove('hidden');
+            document.getElementById('hub-brand').classList.add('hidden');
+
+            clearBattlefield();
+
+            combat.mode = 'PLAYING';
+            combat.level = playerData.selectedLevel || 1;
+            combat.kills = 0;
+            combat.runGold = 0;
+            combat.maxHp = 120 + (playerData.upgrades.vitality - 1) * 30;
+            combat.hp = combat.maxHp;
+            combat.maxMp = 100 + (playerData.upgrades.wisdom - 1) * 20;
+            combat.mp = combat.maxMp;
+            combat.maxStamina = 100 + ((playerData.upgrades.endurance || 1) - 1) * 25;
+            combat.stamina = combat.maxStamina;
+            combat.pos.set(0, 0, 6);
+            combat.vel.set(0, 0, 0);
+            combat.facingAngle = Math.PI;
+            combat.comboStep = 0;
+            combat.attackAnimTimer = 0;
+            combat.isBlocking = false;
+            combat.dodgeCooldown = 0;
+            combat.dodgeTimer = 0;
+            combat.summonCooldown = 0;
+            combat.furyPotionTimer = 0;
+            combat.ultCharge = 35;
+            combat.screenShake = 0;
+
+            heroRoot.position.copy(combat.pos);
+            spawnDestructibles(6);
+            spawnLevelEnemies(combat.level);
+        }
+
+        function triggerDefeat() {
+            combat.mode = 'GAMEOVER';
+            combat.paused = false;
+            setBlocking(false);
+            const tier = STAGE_TIERS.find(t => t.id === playerData.selectedStage) || STAGE_TIERS[0];
+            document.getElementById('rpg-hud').classList.add('hidden');
+            document.getElementById('pause-modal').classList.add('hidden');
+            document.getElementById('gameover-screen').classList.remove('hidden');
+
+            playerData.gold += combat.runGold;
+            writeSaveData();
+
+            document.getElementById('go-stage-subtitle').textContent = `${tier.icon} ${tier.name} • Level ${combat.level}`;
+            document.getElementById('go-wave').textContent = `Level ${combat.level} / 30`;
+            document.getElementById('go-kills').textContent = combat.kills;
+            document.getElementById('go-gold').textContent = `+${combat.runGold} Gold`;
+        }
+
+        function returnToHub() {
+            if (combat.mode === 'PLAYING' && combat.runGold > 0) {
+                playerData.gold += combat.runGold;
+                writeSaveData();
+                showToast(`🪙 Banked +${combat.runGold} Gold!`);
+            }
+            combat.mode = 'HUB';
+            combat.paused = false;
+            setBlocking(false);
+            clearBattlefield();
+            applyStageEnvironment(playerData.selectedStage);
+
+            document.getElementById('rpg-hud').classList.add('hidden');
+            document.getElementById('gameover-screen').classList.add('hidden');
+            document.getElementById('pause-modal').classList.add('hidden');
+            document.getElementById('hub-screen').classList.remove('hidden');
+            document.getElementById('btn-pause-menu').classList.add('hidden');
+            document.getElementById('hub-brand').classList.remove('hidden');
+
+            heroRoot.position.set(0, 0, 0);
+            heroRoot.rotation.set(0, 0, 0);
+            heroVisualGroup.rotation.set(0, 0, 0);
+            setHubTab('home');
+            updateShowcaseCard();
+        }
+
+        function triggerBossSpecialAbility(e) {
+            if (!e.bossSpec) return;
+            const ability = e.bossSpec.ability;
+            const pos = e.mesh.position;
+            const toHero = new THREE.Vector3().subVectors(combat.pos, pos).setY(0);
+            const baseDir = toHero.lengthSq() > 0.01 ? toHero.normalize() : new THREE.Vector3(0, 0, 1);
+
+            sfx.playSpellCast();
+            spawnShockwaveRing(pos, e.eyeColor, 7.5);
+
+            if (ability === 'earthquake_slam') {
+                combat.screenShake = 0.45;
+                if (pos.distanceTo(combat.pos) < 8.0) {
+                    damageHero(Math.round(28 * e.tierDmgMult), pos);
+                }
+            } else if (ability === 'blink_blizzard') {
+                const blinkAng = Math.random() * Math.PI * 2;
+                pos.x = Math.max(-COURTYARD_RADIUS + 4, Math.min(COURTYARD_RADIUS - 4, combat.pos.x + Math.cos(blinkAng) * 7));
+                pos.z = Math.max(-COURTYARD_RADIUS + 4, Math.min(COURTYARD_RADIUS - 4, combat.pos.z + Math.sin(blinkAng) * 7));
+                spawnParticles(pos.clone().add(new THREE.Vector3(0, 1.2, 0)), e.eyeColor, 18, 8);
+                for (let k = 0; k < 8; k++) {
+                    const ang = (k / 8) * Math.PI * 2;
+                    const dir = new THREE.Vector3(Math.sin(ang), 0, Math.cos(ang));
+                    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 8), new THREE.MeshBasicMaterial({ color: e.eyeColor }));
+                    orb.position.set(pos.x, 1.4, pos.z);
+                    scene.add(orb);
+                    spells.push({ fromPlayer: false, mesh: orb, vel: dir.multiplyScalar(17), damage: Math.round(18 * e.tierDmgMult), life: 2.5 });
+                }
+            } else if (ability === 'thunder_cross' || ability === 'solar_flare_ring' || ability === 'void_cataclysm') {
+                const count = ability === 'void_cataclysm' ? 12 : 8;
+                for (let k = 0; k < count; k++) {
+                    const ang = (k / count) * Math.PI * 2;
+                    const dir = new THREE.Vector3(Math.sin(ang), 0, Math.cos(ang));
+                    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), new THREE.MeshBasicMaterial({ color: e.eyeColor }));
+                    orb.position.set(pos.x, 1.5, pos.z);
+                    scene.add(orb);
+                    spells.push({ fromPlayer: false, mesh: orb, vel: dir.multiplyScalar(18), damage: Math.round(20 * e.tierDmgMult), life: 2.6 });
+                }
+            } else {
+                [-0.45, -0.22, 0, 0.22, 0.45].forEach(ang => {
+                    const fDir = baseDir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), ang);
+                    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), new THREE.MeshBasicMaterial({ color: e.eyeColor }));
+                    orb.position.set(pos.x, 1.5, pos.z);
+                    scene.add(orb);
+                    spells.push({ fromPlayer: false, mesh: orb, vel: fDir.multiplyScalar(18), damage: Math.round(19 * e.tierDmgMult), life: 2.5 });
+                });
+            }
+        }
+
+        function updateCombat(dt, now) {
+            if (combat.paused) return;
+
+            const manaRegen = (5.5 + (playerData.upgrades.wisdom - 1) * 2.2) * dt;
+            combat.mp = Math.min(combat.maxMp, combat.mp + manaRegen);
+
+            // Stamina drains slowly while holding Shield Guard, and regenerates rapidly otherwise
+            if (combat.isBlocking) {
+                combat.stamina = Math.max(0, combat.stamina - 16 * dt);
+                if (combat.stamina <= 0) {
+                    setBlocking(false);
+                    showToast('🛡️ Guard Broken — Out of Stamina!');
+                }
+            } else {
+                const stamRegen = (18 + ((playerData.upgrades.endurance || 1) - 1) * 4.5) * dt;
+                combat.stamina = Math.min(combat.maxStamina, combat.stamina + stamRegen);
+            }
+
+            if (combat.comboResetTimer > 0) {
+                combat.comboResetTimer -= dt;
+                if (combat.comboResetTimer <= 0) combat.comboStep = 0;
+            }
+            if (combat.attackAnimTimer > 0) combat.attackAnimTimer = Math.max(0, combat.attackAnimTimer - dt);
+            if (slashArcMat.opacity > 0) {
+                slashArcMat.opacity = Math.max(0, slashArcMat.opacity - dt * 3.2);
+                slashArcMesh.rotation.z += dt * 16;
+            }
+            if (forwardSlashMat.opacity > 0) {
+                forwardSlashMat.opacity = Math.max(0, forwardSlashMat.opacity - dt * 3.6);
+            }
+            if (upperSlashArcMesh.material.opacity > 0) {
+                upperSlashArcMesh.material.opacity = Math.max(0, upperSlashArcMesh.material.opacity - dt * 3.5);
+                upperSlashArcMesh.rotation.z -= dt * 20;
+            }
+            if (combat.dodgeCooldown > 0) combat.dodgeCooldown = Math.max(0, combat.dodgeCooldown - dt);
+            if (combat.dodgeTimer > 0) combat.dodgeTimer = Math.max(0, combat.dodgeTimer - dt);
+            if (combat.summonCooldown > 0) combat.summonCooldown = Math.max(0, combat.summonCooldown - dt);
+            if (combat.furyPotionTimer > 0) combat.furyPotionTimer = Math.max(0, combat.furyPotionTimer - dt);
+
+            const kb = playerData.keybinds;
+            let mx = 0, mz = 0;
+            if (pressedKeys[kb.moveUp] || pressedKeys['ArrowUp']) mz -= 1;
+            if (pressedKeys[kb.moveDown] || pressedKeys['ArrowDown']) mz += 1;
+            if (pressedKeys[kb.moveLeft] || pressedKeys['ArrowLeft']) mx -= 1;
+            if (pressedKeys[kb.moveRight] || pressedKeys['ArrowRight']) mx += 1;
+
+            const moveVec = new THREE.Vector3(mx, 0, mz);
+            const isMoving = moveVec.lengthSq() > 0;
+            if (isMoving) moveVec.normalize();
+
+            const moveSpeed = combat.isBlocking ? 6.0 : 11.2;
+            if (combat.dodgeTimer <= 0) {
+                combat.vel.x += (moveVec.x * moveSpeed - combat.vel.x) * 12 * dt;
+                combat.vel.z += (moveVec.z * moveSpeed - combat.vel.z) * 12 * dt;
+            }
+
+            combat.pos.x += combat.vel.x * dt;
+            combat.pos.z += combat.vel.z * dt;
+
+            const distCenter = Math.hypot(combat.pos.x, combat.pos.z);
+            if (distCenter > COURTYARD_RADIUS - 1.3) {
+                const ang = Math.atan2(combat.pos.z, combat.pos.x);
+                combat.pos.x = Math.cos(ang) * (COURTYARD_RADIUS - 1.3);
+                combat.pos.z = Math.sin(ang) * (COURTYARD_RADIUS - 1.3);
+            }
+
+            heroRoot.position.copy(combat.pos);
+            heroPointLight.position.set(combat.pos.x, 4.2, combat.pos.z);
+            if (combat.dodgeTimer > 0) {
+                heroVisualGroup.rotation.x += dt * 22;
+            } else {
+                heroVisualGroup.rotation.x = 0;
+                if (isMoving && combat.attackAnimTimer <= 0) {
+                    const targetYaw = Math.atan2(moveVec.x, moveVec.z);
+                    combat.facingAngle = targetYaw;
+                }
+                heroRoot.rotation.y = combat.facingAngle;
+
+                if (heroRig.bodyPivot) {
+                    const walkSpeed = isMoving ? 14 : 3;
+                    const stride = isMoving ? Math.sin(now * 0.001 * walkSpeed) : 0;
+
+                    heroRig.legL.rotation.x = stride * 0.65;
+                    heroRig.kneeL.rotation.x = Math.max(0, -stride * 0.75);
+                    heroRig.legR.rotation.x = -stride * 0.65;
+                    heroRig.kneeR.rotation.x = Math.max(0, stride * 0.75);
+
+                    heroRig.bodyPivot.position.y = Math.abs(stride) * 0.06;
+
+                    if (combat.isBlocking) {
+                        heroRig.armL.rotation.x = -1.25;
+                        heroRig.armL.rotation.y = 0.65;
+                        heroRig.elbowL.rotation.x = -0.35;
+                    } else {
+                        heroRig.armL.rotation.x = -stride * 0.45;
+                        heroRig.armL.rotation.y = 0;
+                        heroRig.elbowL.rotation.x = -0.25;
+                    }
+
+                    // Dynamic 4-Step 360° Sword Combo Animation on Right Arm + Full-Body Whirlwind Spin
+                    if (combat.attackAnimTimer > 0) {
+                        const progress = 1 - combat.attackAnimTimer / 0.34;
+                        if (combat.comboStep === 1) {
+                            // Wide Horizontal 360° Cleave
+                            heroRig.armR.rotation.x = -1.35;
+                            heroRig.armR.rotation.z = -1.2 + progress * 2.4;
+                            heroRig.elbowR.rotation.x = -0.2;
+                            heroRig.bodyPivot.rotation.y = (progress - 0.5) * Math.PI * 1.4;
+                        } else if (combat.comboStep === 2) {
+                            // Reverse Upward Diagonal Hurricane Slash
+                            heroRig.armR.rotation.x = -0.4 - progress * 1.6;
+                            heroRig.armR.rotation.z = 1.2 - progress * 2.4;
+                            heroRig.elbowR.rotation.x = -0.35;
+                            heroRig.bodyPivot.rotation.y = -(progress - 0.5) * Math.PI * 1.6;
+                        } else if (combat.comboStep === 3) {
+                            // Full 360° Whirlwind Tornado Spin
+                            heroRig.armR.rotation.x = -1.5;
+                            heroRig.armR.rotation.z = -0.9;
+                            heroRig.elbowR.rotation.x = -0.15;
+                            heroRig.bodyPivot.rotation.y = progress * Math.PI * 2;
+                        } else {
+                            // Step 4: Aerial Dragon-Spin Slam + Full 360° Nova
+                            heroRig.armR.rotation.x = -2.4 + progress * 3.2;
+                            heroRig.armR.rotation.z = 0;
+                            heroRig.elbowR.rotation.x = -0.1;
+                            heroRig.bodyPivot.rotation.y = progress * Math.PI * 4;
+                            heroRig.bodyPivot.position.y = Math.sin(progress * Math.PI) * 0.85;
+                        }
+                    } else {
+                        heroRig.armR.rotation.x = -0.35 + Math.sin(now * 0.004) * 0.06;
+                        heroRig.armR.rotation.z = 0;
+                        heroRig.elbowR.rotation.x = -0.25;
+                        heroRig.bodyPivot.rotation.y *= 0.8;
+                    }
+                }
+            }
+
+            // Update Allied Guardians
+            for (let i = alliedGuardians.length - 1; i >= 0; i--) {
+                const g = alliedGuardians[i];
+                g.life -= dt;
+                g.actTimer -= dt;
+
+                if (g.life <= 0) {
+                    spawnParticles(g.mesh.position.clone().add(new THREE.Vector3(0, 1, 0)), g.spec.accent, 14, 6);
+                    scene.remove(g.mesh);
+                    alliedGuardians.splice(i, 1);
+                    continue;
+                }
+
+                if (g.spec.type === 'healer') {
+                    g.mesh.children[1].rotation.y += dt * 3;
+                    if (g.actTimer <= 0) {
+                        g.actTimer = 1.0;
+                        if (g.mesh.position.distanceTo(combat.pos) < 5.0 && combat.hp < combat.maxHp) {
+                            combat.hp = Math.min(combat.maxHp, combat.hp + 8);
+                            spawnDamagePopup(combat.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), '+8 HP', '#34d399', 0.95);
+                        }
+                    }
+                } else {
+                    let target = null;
+                    let bestDist = 18;
+                    enemies.forEach(e => {
+                        const d = e.mesh.position.distanceTo(g.mesh.position);
+                        if (d < bestDist) { bestDist = d; target = e; }
+                    });
+
+                    if (target) {
+                        const toT = new THREE.Vector3().subVectors(target.mesh.position, g.mesh.position).setY(0);
+                        const d = toT.length();
+                        const dir = toT.normalize();
+                        g.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+
+                        if (g.spec.type === 'knight' && d > 2.4) {
+                            g.mesh.position.addScaledVector(dir, 8.5 * dt);
+                        } else if (g.spec.type === 'mage' && d > 9.0) {
+                            g.mesh.position.addScaledVector(dir, 6.5 * dt);
+                        }
+
+                        if (g.actTimer <= 0) {
+                            if (g.spec.type === 'knight' && d <= 2.8) {
+                                g.actTimer = 0.9;
+                                target.hp -= 28;
+                                sfx.playSwordSwing(1);
+                                spawnParticles(target.mesh.position.clone().add(new THREE.Vector3(0, 1.1, 0)), g.spec.accent, 8, 6);
+                                spawnDamagePopup(target.mesh.position.clone().add(new THREE.Vector3(0, 1.9, 0)), 'ALLY 28', '#38bdf8', 0.95);
+                            } else if (g.spec.type === 'mage') {
+                                g.actTimer = 1.15;
+                                const orb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), new THREE.MeshBasicMaterial({ color: g.spec.accent }));
+                                orb.position.set(g.mesh.position.x, 1.4, g.mesh.position.z);
+                                scene.add(orb);
+                                spells.push({ fromPlayer: true, mesh: orb, vel: dir.multiplyScalar(26), damage: 32, aoe: 2.2, color: g.spec.accent, life: 1.5 });
+                            }
+                        }
+                    } else {
+                        const toHero = new THREE.Vector3().subVectors(combat.pos, g.mesh.position).setY(0);
+                        if (toHero.length() > 3.5) {
+                            g.mesh.position.addScaledVector(toHero.normalize(), 7.5 * dt);
+                        }
+                    }
+                }
+            }
+
+            // Update Spells
+            for (let i = spells.length - 1; i >= 0; i--) {
+                const s = spells[i];
+                s.life -= dt;
+                s.mesh.position.addScaledVector(s.vel, dt);
+                let removeSpell = s.life <= 0;
+
+                if (s.fromPlayer) {
+                    for (const e of enemies) {
+                        const d = Math.hypot(s.mesh.position.x - e.mesh.position.x, s.mesh.position.z - e.mesh.position.z);
+                        if (d < e.radius + 0.6) {
+                            sfx.playHitImpact();
+                            spawnParticles(s.mesh.position, s.color, 18, 9);
+                            enemies.forEach(other => {
+                                if (other.mesh.position.distanceTo(s.mesh.position) <= s.aoe + other.radius) {
+                                    other.hp -= s.damage;
+                                    if (s.slow) other.slowTimer = 3.0;
+                                    spawnDamagePopup(other.mesh.position.clone().add(new THREE.Vector3(0, 1.9, 0)), `${s.damage}`, '#38bdf8', 1.1);
+                                }
+                            });
+                            combat.ultCharge = Math.min(100, combat.ultCharge + 8);
+                            removeSpell = true;
+                            break;
+                        }
+                    }
+                } else {
+                    const d = Math.hypot(s.mesh.position.x - combat.pos.x, s.mesh.position.z - combat.pos.z);
+                    if (d < 1.1) {
+                        damageHero(s.damage, s.mesh.position);
+                        removeSpell = true;
+                    }
+                }
+
+                if (removeSpell) {
+                    scene.remove(s.mesh);
+                    spells.splice(i, 1);
+                }
+            }
+
+            // Update Monsters & Bosses
+            let activeBoss = null;
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const e = enemies[i];
+                if (e.hp <= 0) {
+                    combat.kills++;
+                    combat.ultCharge = Math.min(100, combat.ultCharge + 10);
+                    sfx.playHitImpact();
+                    spawnParticles(e.mesh.position.clone().add(new THREE.Vector3(0, 1.1, 0)), e.kind === 'boss' ? e.eyeColor : 0xf43f5e, e.kind === 'boss' ? 35 : 15, 10);
+
+                    const drops = Math.max(1, Math.ceil(e.gold / 8));
+                    for (let c = 0; c < drops; c++) spawnLootDrop(e.mesh.position, 'gold');
+                    if (Math.random() < 0.25) spawnLootDrop(e.mesh.position, 'heart');
+
+                    scene.remove(e.mesh);
+                    enemies.splice(i, 1);
+                    continue;
+                }
+
+                if (e.kind === 'boss') activeBoss = e;
+                if (e.slowTimer > 0) e.slowTimer -= dt;
+                if (e.attackCooldown > 0) e.attackCooldown -= dt;
+                if (e.specialCooldown > 0) e.specialCooldown -= dt;
+
+                const toHero = new THREE.Vector3().subVectors(combat.pos, e.mesh.position).setY(0);
+                const dist = toHero.length();
+                const dir = dist > 0.01 ? toHero.clone().normalize() : new THREE.Vector3(0, 0, 1);
+                e.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+
+                const spd = e.slowTimer > 0 ? e.speed * 0.45 : e.speed;
+
+                if (e.kind === 'archer') {
+                    const desired = 12.5;
+                    const factor = dist > desired ? 1 : (dist < desired - 3 ? -0.6 : 0);
+                    e.vel.x += (dir.x * spd * factor - e.vel.x) * 5 * dt;
+                    e.vel.z += (dir.z * spd * factor - e.vel.z) * 5 * dt;
+
+                    if (e.attackCooldown <= 0) {
+                        e.attackCooldown = 2.1;
+                        const arrow = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 1.1), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+                        arrow.position.set(e.mesh.position.x, 1.35, e.mesh.position.z);
+                        arrow.lookAt(arrow.position.clone().add(dir));
+                        scene.add(arrow);
+                        spells.push({ fromPlayer: false, mesh: arrow, vel: dir.multiplyScalar(20), damage: Math.round(13 * e.tierDmgMult), life: 2.2 });
+                    }
+                } else {
+                    e.vel.x += (dir.x * spd - e.vel.x) * 5 * dt;
+                    e.vel.z += (dir.z * spd - e.vel.z) * 5 * dt;
+
+                    if (e.kind === 'boss' && e.specialCooldown <= 0) {
+                        e.specialCooldown = e.bossSpec ? e.bossSpec.abilityInterval : 2.5;
+                        triggerBossSpecialAbility(e);
+                    }
+                }
+
+                e.mesh.position.addScaledVector(e.vel, dt);
+
+                e.walkPhase += dt * 10;
+                const eStride = Math.sin(e.walkPhase);
+                if (e.legL && e.legR) {
+                    e.legL.rotation.x = eStride * 0.55;
+                    e.legR.rotation.x = -eStride * 0.55;
+                }
+
+                if (dist < e.radius + 1.0 && e.attackCooldown <= 0) {
+                    e.attackCooldown = 1.25;
+                    const baseDmg = e.kind === 'boss' ? 24 : (e.kind === 'golem' ? 19 : 12);
+                    damageHero(Math.round(baseDmg * e.tierDmgMult), e.mesh.position);
+                    if (e.armR) e.armR.rotation.x = -1.8;
+                } else if (e.armR) {
+                    e.armR.rotation.x += (-0.5 - e.armR.rotation.x) * 6 * dt;
+                }
+            }
+
+            // Boss Bar HUD
+            if (activeBoss) {
+                const pct = Math.max(0, Math.round((activeBoss.hp / activeBoss.maxHp) * 100));
+                document.getElementById('boss-hp-fill').style.width = `${pct}%`;
+                document.getElementById('boss-hp-pct').textContent = `${pct}%`;
+            } else {
+                document.getElementById('boss-bar-wrap').classList.add('hidden');
+            }
+
+            // Level Clear -> Advance Level (up to 30) or Advance Stage Tier!
+            if (enemies.length === 0) {
+                const tierIdx = STAGE_TIERS.findIndex(t => t.id === playerData.selectedStage);
+                const curTier = STAGE_TIERS[tierIdx] || STAGE_TIERS[0];
+
+                if (combat.level < 30) {
+                    combat.level++;
+                    playerData.selectedLevel = combat.level;
+                    if (combat.level > (playerData.maxUnlockedLevel[curTier.id] || 1)) {
+                        playerData.maxUnlockedLevel[curTier.id] = combat.level;
+                    }
+                    writeSaveData();
+                    combat.hp = Math.min(combat.maxHp, combat.hp + 25);
+                    sfx.playChestFanfare();
+                    spawnLevelEnemies(combat.level);
+                } else {
+                    const nextTier = STAGE_TIERS[tierIdx + 1];
+                    if (nextTier) {
+                        playerData.selectedStage = nextTier.id;
+                        playerData.selectedLevel = 1;
+                        combat.level = 1;
+                        writeSaveData();
+                        applyStageEnvironment(nextTier.id);
+                        sfx.playChestFanfare();
+                        showToast(`🏆 ${curTier.name.toUpperCase()} CONQUERED! ENTERING ${nextTier.name.toUpperCase()}!`);
+                        spawnLevelEnemies(1);
+                    } else {
+                        combat.level = 1;
+                        playerData.selectedLevel = 1;
+                        writeSaveData();
+                        showToast('👑 MYTHIC STAGE LEVEL 30 CONQUERED! LOOPING AT MAXIMUM GLORY!');
+                        spawnLevelEnemies(1);
+                    }
+                }
+            }
+
+            // Loot Pickups
+            for (let i = lootDrops.length - 1; i >= 0; i--) {
+                const l = lootDrops[i];
+                l.life -= dt;
+                l.mesh.rotation.y += dt * 3.5;
+
+                if (l.mesh.position.y > 0.6 || l.vel.y > 0) {
+                    l.vel.y -= 18 * dt;
+                    l.mesh.position.addScaledVector(l.vel, dt);
+                    if (l.mesh.position.y <= 0.6) {
+                        l.mesh.position.y = 0.6;
+                        l.vel.set(0, 0, 0);
+                    }
+                }
+
+                const d = l.mesh.position.distanceTo(combat.pos);
+                if (d < 4.5) l.mesh.position.lerp(combat.pos, dt * 10);
+                if (d < 1.3) {
+                    if (l.type === 'gold') {
+                        combat.runGold += 5;
+                        sfx.playChestFanfare();
+                    } else if (l.type === 'heart') {
+                        combat.hp = Math.min(combat.maxHp, combat.hp + 25);
+                        sfx.playPotionDrink();
+                        spawnDamagePopup(combat.pos.clone().add(new THREE.Vector3(0, 2.0, 0)), '+25 HP', '#f43f5e', 1.1);
+                    } else if (l.type === 'mana') {
+                        combat.mp = Math.min(combat.maxMp, combat.mp + 30);
+                        sfx.playPotionDrink();
+                        spawnDamagePopup(combat.pos.clone().add(new THREE.Vector3(0, 2.0, 0)), '+30 MP', '#38bdf8', 1.1);
+                    } else if (l.type === 'potion') {
+                        playerData.potions.health++;
+                        writeSaveData();
+                        sfx.playPotionDrink();
+                        showToast('🧪 Looted a Crimson Health Elixir!');
+                    }
+                    scene.remove(l.mesh);
+                    lootDrops.splice(i, 1);
+                    continue;
+                }
+                if (l.life <= 0) {
+                    scene.remove(l.mesh);
+                    lootDrops.splice(i, 1);
+                }
+            }
+
+            let sx = 0, sz = 0;
+            if (combat.screenShake > 0) {
+                sx = (Math.random() - 0.5) * combat.screenShake;
+                sz = (Math.random() - 0.5) * combat.screenShake;
+                combat.screenShake = Math.max(0, combat.screenShake - dt * 1.8);
+            }
+            const desiredCam = new THREE.Vector3(combat.pos.x * 0.65 + sx, 19.5, combat.pos.z * 0.65 + 17.5 + sz);
+            camera.position.lerp(desiredCam, 7 * dt);
+            camera.lookAt(combat.pos.x * 0.75, 1.0, combat.pos.z * 0.75);
+
+            // Update HUD
+            const curTier = STAGE_TIERS.find(t => t.id === playerData.selectedStage) || STAGE_TIERS[0];
+            document.getElementById('hud-stage-name').textContent = `${curTier.icon} ${curTier.name}`;
+            document.getElementById('hud-wave').textContent = `Level ${combat.level} / 30`;
+            document.getElementById('hud-foes').textContent = enemies.length;
+            document.getElementById('hud-gold').textContent = `+${combat.runGold}`;
+            document.getElementById('hud-hp-val').textContent = `${Math.ceil(combat.hp)} / ${combat.maxHp}`;
+            document.getElementById('hud-hp-bar').style.width = `${Math.max(0, (combat.hp / combat.maxHp) * 100)}%`;
+            document.getElementById('hud-mp-val').textContent = `${Math.floor(combat.mp)} / ${combat.maxMp}`;
+            document.getElementById('hud-mp-bar').style.width = `${Math.max(0, (combat.mp / combat.maxMp) * 100)}%`;
+            document.getElementById('hud-stam-val').textContent = `${Math.floor(combat.stamina)} / ${combat.maxStamina}`;
+            document.getElementById('hud-stam-bar').style.width = `${Math.max(0, (combat.stamina / combat.maxStamina) * 100)}%`;
+            document.getElementById('pot-hp-count').textContent = `x${playerData.potions.health || 0}`;
+            document.getElementById('pot-mp-count').textContent = `x${playerData.potions.mana || 0}`;
+            document.getElementById('pot-fury-count').textContent = `x${playerData.potions.fury || 0}`;
+
+            document.getElementById('hud-dodge-lbl').textContent = combat.dodgeCooldown > 0 ? `${combat.dodgeCooldown.toFixed(1)}s` : 'DODGE';
+            document.getElementById('hud-summon-lbl').textContent = combat.summonCooldown > 0 ? `${combat.summonCooldown.toFixed(1)}s` : 'GUARDIAN';
+
+            const ultLbl = document.getElementById('hud-ult-lbl');
+            const ultBtn = document.getElementById('btn-ult-hud');
+            if (combat.ultCharge >= 100) {
+                ultLbl.textContent = 'BURST!';
+                ultBtn.classList.add('border-amber-300', 'bg-purple-500/35');
+            } else {
+                ultLbl.textContent = `${Math.floor(combat.ultCharge)}%`;
+                ultBtn.classList.remove('border-amber-300', 'bg-purple-500/35');
+            }
+
+            const buffs = [];
+            if (combat.isBlocking) buffs.push(`<span class="rpg-panel px-3 py-1 rounded-full text-xs font-bold text-cyan-300">🛡️ SHIELD RAISED</span>`);
+            if (combat.furyPotionTimer > 0) buffs.push(`<span class="rpg-panel px-3 py-1 rounded-full text-xs font-bold text-amber-300">🔥 FURY +60% DMG (${combat.furyPotionTimer.toFixed(1)}s)</span>`);
+            if (alliedGuardians.length > 0) buffs.push(`<span class="rpg-panel px-3 py-1 rounded-full text-xs font-bold text-emerald-300">🗿 GUARDIAN ACTIVE (${alliedGuardians[0].life.toFixed(0)}s)</span>`);
+            document.getElementById('hud-active-buffs').innerHTML = buffs.join('');
+        }
+
+        /**
+         * ============================================================================
+         * 9. STAGES MODAL, SHOP / LOCKER UI & KEYBINDS CUSTOMIZER
+         * ============================================================================
+         */
+        let browsingStageTier = 'bronze';
+
+        function openStagesModal() {
+            browsingStageTier = playerData.selectedStage || 'bronze';
+            document.getElementById('stages-modal').classList.remove('hidden');
+            renderStagesModal();
+        }
+
+        function closeStagesModal() {
+            document.getElementById('stages-modal').classList.add('hidden');
+        }
+
+        function selectStageTierTab(tierId) {
+            browsingStageTier = tierId;
+            renderStagesModal();
+        }
+
+        function selectStageAndLevel(tierId, levelNum) {
+            playerData.selectedStage = tierId;
+            playerData.selectedLevel = levelNum;
+            writeSaveData();
+            applyStageEnvironment(tierId);
+            updateShowcaseCard();
+            renderStagesModal();
+            sfx.playChestFanfare();
+        }
+
+        function renderStagesModal() {
+            const tabsEl = document.getElementById('stage-tier-tabs');
+            const infoEl = document.getElementById('stage-tier-info');
+            const gridEl = document.getElementById('stage-levels-grid');
+
+            tabsEl.innerHTML = STAGE_TIERS.map(t => {
+                const active = browsingStageTier === t.id;
+                return `
+                    <button onclick="selectStageTierTab('${t.id}')" class="px-3 py-2.5 rounded-2xl font-fantasy font-bold text-xs md:text-sm transition flex items-center justify-center gap-1.5 border-2 ${active ? 'bg-amber-400 text-slate-950 border-yellow-200 shadow-lg' : 'bg-slate-900/80 text-slate-200 border-white/15 hover:border-amber-400/50'}">
+                        <span>${t.icon}</span> ${t.name.replace(' Stage', '')}
+                    </button>
+                `;
+            }).join('');
+
+            const tier = STAGE_TIERS.find(t => t.id === browsingStageTier) || STAGE_TIERS[0];
+            infoEl.innerHTML = `
+                <div>
+                    <div class="font-fantasy font-black text-base text-white">${tier.icon} ${tier.name} (30 Levels)</div>
+                    <div class="text-xs text-slate-300">${tier.desc}</div>
+                </div>
+                <div class="flex gap-2 text-[11px] font-bold shrink-0">
+                    <span class="px-2.5 py-1 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-400/30">Foes ${tier.hpMult}x</span>
+                    <span class="px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-400/30">Gold ${tier.goldMult}x</span>
+                </div>
+            `;
+
+            let html = '';
+            for (let lv = 1; lv <= 30; lv++) {
+                const isSelected = playerData.selectedStage === tier.id && (playerData.selectedLevel || 1) === lv;
+                const isBoss = (lv % 5 === 0) || lv === 30;
+                const bossSpec = isBoss ? BOSS_ROSTER[(Math.floor(lv / 5) - 1 + STAGE_TIERS.indexOf(tier)) % BOSS_ROSTER.length] : null;
+                html += `
+                    <button onclick="selectStageAndLevel('${tier.id}', ${lv})" title="${isBoss ? 'BOSS: ' + bossSpec.name : 'Level ' + lv}" class="p-2 rounded-2xl font-fantasy font-bold text-xs flex flex-col items-center justify-center border-2 transition ${isSelected ? 'bg-sky-400 text-slate-950 border-white scale-105 shadow-lg' : (isBoss ? 'bg-rose-950/80 text-rose-200 border-rose-400/60 hover:border-amber-300' : 'bg-slate-900/80 text-slate-200 border-white/15 hover:border-amber-400')}">
+                        <span class="text-[10px] opacity-80">${isBoss ? '💀 BOSS' : 'LV'}</span>
+                        <span class="text-sm md:text-base font-black">${lv}</span>
+                    </button>
+                `;
+            }
+            gridEl.innerHTML = html;
+        }
+
+        function openKeybindsModal() {
+            listeningForAction = null;
+            document.getElementById('keybinds-modal').classList.remove('hidden');
+            renderKeybindsModal();
+        }
+
+        function closeKeybindsModal() {
+            listeningForAction = null;
+            document.getElementById('keybinds-modal').classList.add('hidden');
+        }
+
+        function startListeningKeybind(actionKey) {
+            listeningForAction = actionKey;
+            renderKeybindsModal();
+        }
+
+        function resetDefaultKeybinds() {
+            playerData.keybinds = { ...DEFAULT_KEYBINDS };
+            listeningForAction = null;
+            writeSaveData();
+            refreshKeybindBadges();
+            renderKeybindsModal();
+            showToast('↺ Keybinds reset to defaults!');
+        }
+
+        function renderKeybindsModal() {
+            const listEl = document.getElementById('keybinds-list');
+            listEl.innerHTML = Object.keys(KEYBIND_LABELS).map(actionKey => {
+                const isListening = listeningForAction === actionKey;
+                const currentCode = playerData.keybinds[actionKey];
+                return `
+                    <div class="flex items-center justify-between bg-slate-900/75 border border-white/10 rounded-2xl px-4 py-2.5">
+                        <span class="text-xs md:text-sm font-bold text-slate-200">${KEYBIND_LABELS[actionKey]}</span>
+                        <button onclick="startListeningKeybind('${actionKey}')" class="px-3.5 py-1.5 rounded-xl font-fantasy font-bold text-xs min-w-[105px] text-center transition ${isListening ? 'bg-amber-400 text-slate-950 animate-pulse' : 'bg-purple-500/30 border border-purple-400/50 text-purple-200 hover:bg-purple-500/50'}">
+                            ${isListening ? 'PRESS KEY...' : formatBindCode(currentCode)}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        let currentHubTab = 'home';
+        let currentSub = 'weapons';
+
+        function setHubTab(tab) {
+            currentHubTab = tab;
+            const drawer = document.getElementById('hub-drawer');
+            const showcase = document.getElementById('hub-showcase-card');
+            document.getElementById('tab-shop').classList.toggle('active', tab === 'shop');
+            document.getElementById('tab-locker').classList.toggle('active', tab === 'locker');
+
+            if (tab === 'home') {
+                drawer.classList.add('hidden');
+                showcase.classList.remove('hidden');
+                updateShowcaseCard();
+            } else {
+                drawer.classList.remove('hidden');
+                if (window.innerWidth < 768) showcase.classList.add('hidden');
+                currentSub = 'weapons';
+                renderDrawer();
+            }
+        }
+
+        function setSubCat(cat) {
+            currentSub = cat;
+            renderDrawer();
+        }
+
+        function updateShowcaseCard() {
+            const armor = CATALOG.armors.find(a => a.id === playerData.equippedArmor) || CATALOG.armors[0];
+            const wp = CATALOG.weapons.find(w => w.id === playerData.equippedWeapon) || CATALOG.weapons[0];
+            const sh = CATALOG.shields.find(s => s.id === playerData.equippedShield) || CATALOG.shields[0];
+            const sp = CATALOG.spells.find(s => s.id === playerData.equippedSpell) || CATALOG.spells[0];
+            const cp = CATALOG.capes.find(c => c.id === playerData.equippedCape) || CATALOG.capes[0];
+            const gd = CATALOG.guardians.find(g => g.id === playerData.equippedGuardian) || CATALOG.guardians[0];
+            const tier = STAGE_TIERS.find(t => t.id === playerData.selectedStage) || STAGE_TIERS[0];
+
+            document.getElementById('showcase-armor').textContent = armor.name;
+            document.getElementById('showcase-desc').textContent = armor.desc;
+            document.getElementById('showcase-stage-label').textContent = `${tier.icon} ${tier.name.toUpperCase()} • LEVEL ${playerData.selectedLevel || 1} / 30`;
+            document.getElementById('showcase-weapon').textContent = wp.name;
+            document.getElementById('showcase-shield').textContent = sh.name;
+            document.getElementById('showcase-spell').textContent = sp.name;
+            document.getElementById('showcase-cape').textContent = cp.name;
+            document.getElementById('showcase-guardian').textContent = gd.name;
+        }
+
+        function renderDrawer() {
+            const title = document.getElementById('drawer-title');
+            const sub = document.getElementById('drawer-subtitle');
+            const tabs = document.getElementById('drawer-tabs');
+            const grid = document.getElementById('drawer-grid');
+
+            if (currentHubTab === 'shop') {
+                title.textContent = 'ROYAL ARMORY SHOP';
+                title.className = 'font-fantasy text-2xl md:text-3xl font-black text-emerald-300';
+                sub.textContent = 'Forge weapons, armors, capes & wings, shields, spells, potions & guardians';
+                const cats = [
+                    { id: 'weapons', label: '⚔️ Weapons' },
+                    { id: 'armors', label: '👑 Armors' },
+                    { id: 'capes', label: '🦸 Capes & Wings' },
+                    { id: 'spells', label: '✨ Spells' },
+                    { id: 'shields', label: '🛡️ Shields' },
+                    { id: 'potions', label: '🧪 Potions' },
+                    { id: 'guardians', label: '🗿 Guardians' },
+                    { id: 'upgrades', label: '📜 Upgrades' }
+                ];
+                tabs.innerHTML = cats.map(c => `
+                    <button onclick="setSubCat('${c.id}')" class="px-3 py-1.5 rounded-xl font-fantasy font-bold text-[11px] whitespace-nowrap transition ${currentSub === c.id ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-slate-200 hover:bg-white/20'}">
+                        ${c.label}
+                    </button>
+                `).join('');
+            } else {
+                title.textContent = 'CHAMPION LOCKER';
+                title.className = 'font-fantasy text-2xl md:text-3xl font-black text-sky-300';
+                sub.textContent = 'Equip your unlocked gear & preview live on the 3D Hero';
+                const cats = [
+                    { id: 'weapons', label: '⚔️ Weapons' },
+                    { id: 'armors', label: '👑 Armors' },
+                    { id: 'capes', label: '🦸 Capes & Wings' },
+                    { id: 'spells', label: '✨ Spells' },
+                    { id: 'shields', label: '🛡️ Shields' },
+                    { id: 'guardians', label: '🗿 Guardians' }
+                ];
+                if (currentSub === 'upgrades' || currentSub === 'potions') currentSub = 'weapons';
+                tabs.innerHTML = cats.map(c => `
+                    <button onclick="setSubCat('${c.id}')" class="px-3 py-1.5 rounded-xl font-fantasy font-bold text-[11px] whitespace-nowrap transition ${currentSub === c.id ? 'bg-sky-400 text-slate-950' : 'bg-white/10 text-slate-200 hover:bg-white/20'}">
+                        ${c.label}
+                    </button>
+                `).join('');
+            }
+
+            if (currentSub === 'upgrades') {
+                grid.innerHTML = CATALOG.upgrades.map(u => {
+                    const lvl = playerData.upgrades[u.id] || 1;
+                    const maxed = lvl >= u.maxLevel;
+                    const cost = u.basePrice * lvl;
+                    return `
+                        <div class="rpg-card rounded-2xl p-4 flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between items-center">
+                                    <h3 class="font-fantasy font-bold text-base text-white">${u.name}</h3>
+                                    <span class="px-2 py-0.5 rounded-lg bg-amber-500/25 text-amber-300 font-bold text-xs">LVL ${lvl}/${u.maxLevel}</span>
+                                </div>
+                                <p class="text-xs text-slate-300 mt-1.5">${u.desc}</p>
+                            </div>
+                            <div class="mt-4">
+                                ${maxed
+                                    ? `<div class="w-full py-2 rounded-xl bg-amber-400/20 text-amber-300 text-center font-fantasy font-bold text-xs">MASTERED</div>`
+                                    : `<button onclick="buyUpgrade('${u.id}', ${cost})" class="w-full py-2 rounded-xl bg-gradient-to-r from-amber-300 to-amber-500 text-slate-950 font-fantasy font-black text-xs hover:brightness-110 transition">
+                                        TRAIN • 🪙 ${cost}
+                                      </button>`
+                                }
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                return;
+            }
+
+            if (currentSub === 'potions') {
+                grid.innerHTML = CATALOG.potions.map(pot => {
+                    const ownedCount = playerData.potions[pot.id] || 0;
+                    return `
+                        <div class="rpg-card rounded-2xl p-4 flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between items-center">
+                                    <h3 class="font-fantasy font-bold text-base text-white">${pot.icon} ${pot.name}</h3>
+                                    <span class="px-2 py-0.5 rounded-lg bg-white/10 text-amber-300 font-bold text-xs">OWNED: ${ownedCount}</span>
+                                </div>
+                                <p class="text-xs text-slate-300 mt-1.5">${pot.desc}</p>
+                            </div>
+                            <div class="mt-4">
+                                <button onclick="buyPotion('${pot.id}', ${pot.price})" class="w-full py-2 rounded-xl bg-gradient-to-r from-emerald-300 to-emerald-500 text-slate-950 font-fantasy font-black text-xs hover:brightness-110 transition">
+                                    BREW POTION • 🪙 ${pot.price}
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                return;
+            }
+
+            const items = CATALOG[currentSub];
+            const unlockedMap = {
+                weapons: playerData.unlockedWeapons,
+                shields: playerData.unlockedShields,
+                capes: playerData.unlockedCapes,
+                guardians: playerData.unlockedGuardians,
+                armors: playerData.unlockedArmors,
+                spells: playerData.unlockedSpells
+            };
+            const equippedMap = {
+                weapons: playerData.equippedWeapon,
+                shields: playerData.equippedShield,
+                capes: playerData.equippedCape,
+                guardians: playerData.equippedGuardian,
+                armors: playerData.equippedArmor,
+                spells: playerData.equippedSpell
+            };
+
+            const unlockedList = unlockedMap[currentSub] || [];
+            const equippedId = equippedMap[currentSub];
+
+            grid.innerHTML = items.map(item => {
+                const isOwned = unlockedList.includes(item.id);
+                const isEquipped = equippedId === item.id;
+                const hexNum = item.edgeGlow || item.trim || item.color || item.plate || 0xfbbf24;
+                const hex = hexNum.toString(16).padStart(6, '0');
+
+                return `
+                    <div class="rpg-card ${isEquipped ? 'equipped' : ''} rounded-2xl p-4 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-3.5 h-3.5 rounded-full inline-block" style="background:#${hex}; box-shadow:0 0 10px #${hex}"></span>
+                                    <h3 class="font-fantasy font-bold text-sm text-white">${item.name}</h3>
+                                </div>
+                                ${isEquipped ? `<span class="px-2 py-0.5 rounded bg-sky-400 text-slate-950 font-fantasy font-black text-[10px]">EQUIPPED</span>` : ''}
+                            </div>
+                            <p class="text-xs text-slate-300 mt-1.5">${item.desc}</p>
+                        </div>
+                        <div class="mt-4">
+                            ${isOwned
+                                ? (isEquipped
+                                    ? `<button disabled class="w-full py-2 rounded-xl bg-white/10 text-sky-300 font-fantasy font-bold text-xs">EQUIPPED ON HERO</button>`
+                                    : `<button onclick="equipItem('${currentSub}', '${item.id}')" class="w-full py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-fantasy font-black text-xs transition">EQUIP</button>`)
+                                : `<button onclick="buyItem('${currentSub}', '${item.id}', ${item.price})" class="w-full py-2 rounded-xl bg-gradient-to-r from-amber-300 to-amber-500 text-slate-950 font-fantasy font-black text-xs hover:brightness-110 transition">
+                                    FORGE • 🪙 ${item.price}
+                                   </button>`
+                            }
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function buyPotion(type, price) {
+            if (playerData.gold < price) {
+                showToast('⚠️ Not enough Gold!');
+                return;
+            }
+            playerData.gold -= price;
+            playerData.potions[type] = (playerData.potions[type] || 0) + 1;
+            writeSaveData();
+            sfx.playPotionDrink();
+            renderDrawer();
+            showToast('🧪 Brewed +1 Potion!');
+        }
+
+        function buyItem(cat, id, price) {
+            if (playerData.gold < price) {
+                showToast('⚠️ Not enough Gold! Defeat monsters in the Courtyard to earn more!');
+                return;
+            }
+            playerData.gold -= price;
+            if (cat === 'weapons') playerData.unlockedWeapons.push(id);
+            if (cat === 'shields') playerData.unlockedShields.push(id);
+            if (cat === 'capes') playerData.unlockedCapes.push(id);
+            if (cat === 'guardians') playerData.unlockedGuardians.push(id);
+            if (cat === 'armors') playerData.unlockedArmors.push(id);
+            if (cat === 'spells') playerData.unlockedSpells.push(id);
+
+            sfx.playChestFanfare();
+            equipItem(cat, id, true);
+            showToast('🎉 FORGED & EQUIPPED!');
+        }
+
+        function equipItem(cat, id, silent = false) {
+            if (cat === 'weapons') playerData.equippedWeapon = id;
+            if (cat === 'shields') playerData.equippedShield = id;
+            if (cat === 'capes') playerData.equippedCape = id;
+            if (cat === 'guardians') playerData.equippedGuardian = id;
+            if (cat === 'armors') playerData.equippedArmor = id;
+            if (cat === 'spells') playerData.equippedSpell = id;
+
+            writeSaveData();
+            rebuildHeroModel();
+            updateShowcaseCard();
+            renderDrawer();
+            if (!silent) {
+                sfx.playSwordSwing(1);
+                spawnParticles(new THREE.Vector3(0, 1.2, 0), 0xfbbf24, 14, 7);
+            }
+        }
+
+        function buyUpgrade(id, cost) {
+            if (playerData.gold < cost) {
+                showToast('⚠️ Not enough Gold for this training!');
+                return;
+            }
+            playerData.gold -= cost;
+            playerData.upgrades[id] = (playerData.upgrades[id] || 1) + 1;
+            writeSaveData();
+            sfx.playChestFanfare();
+            renderDrawer();
+            showToast(`⚡ TRAINED TO LEVEL ${playerData.upgrades[id]}!`);
+        }
+
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = 'rpg-panel px-4 py-2 rounded-2xl font-fantasy font-bold text-xs md:text-sm text-white border-amber-400/70 shadow-xl transition-all duration-300';
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-10px)';
+                setTimeout(() => el.remove(), 300);
+            }, 2200);
+        }
+
+        /**
+         * ============================================================================
+         * 10. MAIN RENDER & ANIMATION LOOP
+         * ============================================================================
+         */
+        let lastTime = performance.now();
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            brazierFlames.forEach((f, idx) => {
+                f.rotation.y += dt * 3;
+                f.scale.y = 0.9 + Math.sin(now * 0.01 + idx) * 0.25;
+            });
+            brazierLights.forEach((l, idx) => {
+                l.intensity = 1.1 + Math.sin(now * 0.012 + idx * 1.7) * 0.35;
+            });
+            ambientEmbers.rotation.y += dt * 0.08;
+
+            if (combat.mode === 'HUB') {
+                heroRoot.rotation.y += dt * 0.65;
+                if (heroRig.bodyPivot) {
+                    heroRig.bodyPivot.position.y = Math.sin(now * 0.003) * 0.03;
+                    heroRig.armR.rotation.x = -0.35 + Math.sin(now * 0.003) * 0.06;
+                }
+                runeRing.rotation.z += dt * 0.5;
+
+                const camX = currentHubTab === 'home' ? -1.35 : -2.85;
+                camera.position.lerp(new THREE.Vector3(camX, 2.75, 5.4), 5 * dt);
+                camera.lookAt(currentHubTab === 'home' ? 0 : 1.35, 1.15, 0);
+            } else if (combat.mode === 'PLAYING') {
+                updateCombat(dt, now);
+            }
+
+            for (let i = shockwaves.length - 1; i >= 0; i--) {
+                const sw = shockwaves[i];
+                sw.life -= dt;
+                if (sw.life <= 0) {
+                    scene.remove(sw.mesh);
+                    sw.mesh.geometry.dispose();
+                    sw.mesh.material.dispose();
+                    shockwaves.splice(i, 1);
+                } else {
+                    const progress = 1 - sw.life / sw.maxLife;
+                    const scale = 1 + progress * sw.maxRadius;
+                    sw.mesh.scale.setScalar(scale);
+                    sw.mesh.material.opacity = 1 - progress;
+                }
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.life -= dt;
+                if (p.life <= 0) {
+                    scene.remove(p.mesh);
+                    p.mesh.material.dispose();
+                    particles.splice(i, 1);
+                } else {
+                    p.mesh.position.addScaledVector(p.vel, dt);
+                    p.vel.y -= 14 * dt;
+                    p.mesh.material.opacity = p.life / p.maxLife;
+                    p.mesh.rotation.x += dt * 6;
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        window.onload = function () {
+            loadSaveData();
+            applyStageEnvironment(playerData.selectedStage);
+            rebuildHeroModel();
+            updateShowcaseCard();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
